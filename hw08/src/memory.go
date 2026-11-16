@@ -66,3 +66,26 @@ func (m *MemoryStore) AddItem(_ context.Context, id, productID, qty int32) error
 	c.updated = time.Now().UTC()
 	return nil
 }
+
+// ListCustomerCarts scans every cart. Fine for a test backend; the real
+// backends use an index.
+func (m *MemoryStore) ListCustomerCarts(_ context.Context, customerID int32, limit int) ([]CartSummary, error) {
+	m.mu.RLock()
+	var out []CartSummary
+	for id, c := range m.carts {
+		if c.customerID == customerID {
+			out = append(out, CartSummary{ShoppingCartID: id, CustomerID: customerID, CreatedAt: c.created})
+		}
+	}
+	m.mu.RUnlock()
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].ShoppingCartID > out[j].ShoppingCartID
+		}
+		return out[i].CreatedAt.After(out[j].CreatedAt)
+	})
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}

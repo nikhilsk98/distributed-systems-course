@@ -56,6 +56,8 @@ module "ecs" {
   log_group_name     = module.logging.log_group_name
   region             = var.aws_region
   ecs_count          = var.ecs_count
+  runner_cpu         = var.runner_cpu
+  runner_memory      = var.runner_memory
 
   environment = {
     DB_BACKEND          = var.db_backend
@@ -65,6 +67,8 @@ module "ecs" {
     DB_USER             = module.rds.username
     DDB_TABLE           = module.dynamodb.table_name
     DDB_CONSISTENT_READ = "false"
+    ID_MODE             = var.id_mode
+    DEBUG_ENDPOINTS     = "true" # pool stats + consistency probe; SG limits who can reach them
     AWS_REGION          = var.aws_region
   }
   secrets = {

@@ -3,6 +3,7 @@
 #   http://localhost:8081  -> mysql
 #   http://localhost:8082  -> dynamodb (DynamoDB Local)
 #   http://localhost:8083  -> memory (HW5-style)
+#   http://localhost:8084  -> dynamodb with ID_MODE=counter (partition key experiment)
 services:
   mysql:
     image: mysql:8.0
@@ -30,6 +31,7 @@ services:
       DB_USER: cartapp
       DB_PASSWORD: cartapp-local
       DB_NAME: carts
+      DEBUG_ENDPOINTS: "true"
     ports: ["8081:8080"]
     depends_on: [mysql]
 
@@ -41,11 +43,26 @@ services:
       DDB_TABLE: shopping-carts
       DDB_CREATE_TABLE: "true"
       AWS_REGION: us-east-1
+      DEBUG_ENDPOINTS: "true"
     ports: ["8082:8080"]
+    depends_on: [dynamodb]
+
+  app-dynamodb-counter:
+    build: { context: ., dockerfile: src/Dockerfile }
+    environment:
+      DB_BACKEND: dynamodb
+      DDB_ENDPOINT: http://dynamodb:8000
+      DDB_TABLE: shopping-carts-counter
+      DDB_CREATE_TABLE: "true"
+      AWS_REGION: us-east-1
+      ID_MODE: counter
+      DEBUG_ENDPOINTS: "true"
+    ports: ["8084:8080"]
     depends_on: [dynamodb]
 
   app-memory:
     build: { context: ., dockerfile: src/Dockerfile }
     environment:
       DB_BACKEND: memory
+      DEBUG_ENDPOINTS: "true"
     ports: ["8083:8080"]

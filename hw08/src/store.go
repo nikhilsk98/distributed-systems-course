@@ -22,6 +22,15 @@ type Cart struct {
 	UpdatedAt      time.Time `json:"updated_at"`
 }
 
+// CartSummary is one row of a customer's cart history. It only carries
+// what the DynamoDB GSI projects (keys only), so both backends return the
+// same shape without fetching every cart's items.
+type CartSummary struct {
+	ShoppingCartID int32     `json:"shopping_cart_id"`
+	CustomerID     int32     `json:"customer_id"`
+	CreatedAt      time.Time `json:"created_at"`
+}
+
 // ReadOptions lets a caller ask for a strongly consistent read.
 // Only DynamoDB cares; MySQL and memory are always read-your-writes.
 type ReadOptions struct {
@@ -43,6 +52,8 @@ type Store interface {
 	GetCart(ctx context.Context, cartID int32, opts ReadOptions) (Cart, error)
 	// AddItem adds quantity to the product line, creating it if needed.
 	AddItem(ctx context.Context, cartID, productID, quantity int32) error
+	// ListCustomerCarts returns a customer's carts, newest first.
+	ListCustomerCarts(ctx context.Context, customerID int32, limit int) ([]CartSummary, error)
 	Ping(ctx context.Context) error
 	Close() error
 }

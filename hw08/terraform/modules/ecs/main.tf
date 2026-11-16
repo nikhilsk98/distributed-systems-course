@@ -68,8 +68,8 @@ resource "aws_ecs_task_definition" "runner" {
   family                   = "${var.service_name}-runner"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
-  cpu                      = "256"
-  memory                   = "512"
+  cpu                      = var.runner_cpu
+  memory                   = var.runner_memory
   execution_role_arn       = var.execution_role_arn
   task_role_arn            = var.task_role_arn
 

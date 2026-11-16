@@ -30,6 +30,30 @@ variable "db_backend" {
   }
 }
 
+# Partition key experiment: how DynamoDB cart ids are generated.
+# random (final design) or counter (single counter item, the first idea).
+variable "id_mode" {
+  type    = string
+  default = "random"
+  validation {
+    condition     = contains(["random", "counter"], var.id_mode)
+    error_message = "id_mode must be random or counter."
+  }
+}
+
+# The runner generates up to 100 concurrent sessions in Python threads.
+# At 0.25 vCPU the client itself would be the bottleneck, so it gets
+# 1 vCPU; it only runs for a few minutes. The API stays at 0.25 vCPU.
+variable "runner_cpu" {
+  type    = string
+  default = "1024"
+}
+
+variable "runner_memory" {
+  type    = string
+  default = "2048"
+}
+
 variable "ecs_count" {
   type    = number
   default = 1

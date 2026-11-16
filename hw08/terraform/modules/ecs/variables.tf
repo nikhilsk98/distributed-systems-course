@@ -25,6 +25,16 @@ variable "ecs_count" {
   default = 1
 }
 
+variable "runner_cpu" {
+  type    = string
+  default = "256"
+}
+
+variable "runner_memory" {
+  type    = string
+  default = "512"
+}
+
 # Smallest Fargate size.
 variable "cpu" {
   type    = string

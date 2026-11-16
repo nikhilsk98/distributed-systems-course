@@ -10,6 +10,7 @@ output "log_group_name" { value = module.logging.log_group_name }
 output "public_subnet_ids" { value = module.network.public_subnet_ids }
 output "ecs_security_group_id" { value = module.network.ecs_security_group_id }
 output "db_backend" { value = var.db_backend }
+output "id_mode" { value = var.id_mode }
 
 output "least_privilege_task_policy_json" {
   value = data.aws_iam_policy_document.cart_api_task.json

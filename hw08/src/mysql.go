@@ -59,7 +59,7 @@ type MySQLStore struct {
 	db    *sql.DB
 	ready atomic.Bool // set once the schema has been applied
 
-	stmtCreate, stmtGet, stmtTouch, stmtUpsert *sql.Stmt
+	stmtCreate, stmtGet, stmtTouch, stmtUpsert, stmtHistory *sql.Stmt
 }
 
 func NewMySQLStore(cfg mysqlConfig) (*MySQLStore, error) {
@@ -150,6 +150,16 @@ func (s *MySQLStore) migrate(schemaPath string) error {
 		                        updated_at = CURRENT_TIMESTAMP(6)`); err != nil {
 		return err
 	}
+	// Customer history. idx_carts_customer_created is (customer_id,
+	// created_at) and InnoDB secondary indexes carry the primary key, so this
+	// is an index-only backward range scan: no filesort, no table lookups.
+	if s.stmtHistory, err = prep(`
+		SELECT cart_id, customer_id, created_at FROM carts
+		WHERE customer_id = ?
+		ORDER BY created_at DESC, cart_id DESC
+		LIMIT ?`); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -234,6 +244,67 @@ func (s *MySQLStore) GetCart(ctx context.Context, id int32, _ ReadOptions) (Cart
 	return cart, nil
 }
 
+func (s *MySQLStore) ListCustomerCarts(ctx context.Context, customerID int32, limit int) ([]CartSummary, error) {
+	if !s.ready.Load() {
+		return nil, ErrUnavailable
+	}
+	rows, err := s.stmtHistory.QueryContext(ctx, customerID, limit)
+	if err != nil {
+		return nil, classifyMySQL(err)
+	}
+	defer rows.Close()
+	out := []CartSummary{}
+	for rows.Next() {
+		var c CartSummary
+		if err := rows.Scan(&c.ShoppingCartID, &c.CustomerID, &c.CreatedAt); err != nil {
+			return nil, classifyMySQL(err)
+		}
+		out = append(out, c)
+	}
+	return out, classifyMySQL(rows.Err())
+}
+
+// PoolStats exposes database/sql's pool counters for /debug/pool.
+func (s *MySQLStore) PoolStats() sql.DBStats { return s.db.Stats() }
+
+// SetPool resizes the pool at runtime (used by the ramp test to try other
+// pool sizes without redeploying the task).
+func (s *MySQLStore) SetPool(maxOpen, maxIdle int) {
+	if maxOpen > 0 {
+		s.db.SetMaxOpenConns(maxOpen)
+	}
+	if maxIdle > 0 {
+		s.db.SetMaxIdleConns(maxIdle)
+	}
+	log.Printf("mysql pool resized: max_open=%d max_idle=%d", maxOpen, maxIdle)
+}
+
+// ServerStatus reads the server-side view of connections. It needs a pool
+// connection itself, so the ramp test only calls it before and after a
+// level, never while the pool is saturated.
+func (s *MySQLStore) ServerStatus(ctx context.Context) (map[string]string, error) {
+	out := map[string]string{}
+	var maxConn string
+	if err := s.db.QueryRowContext(ctx, "SELECT @@max_connections").Scan(&maxConn); err != nil {
+		return nil, err
+	}
+	out["max_connections"] = maxConn
+	rows, err := s.db.QueryContext(ctx, "SHOW GLOBAL STATUS WHERE Variable_name IN "+
+		"('Threads_connected','Threads_running','Max_used_connections','Connections','Aborted_connects','Innodb_row_lock_waits','Innodb_row_lock_time')")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var k, v string
+		if err := rows.Scan(&k, &v); err != nil {
+			return nil, err
+		}
+		out[k] = v
+	}
+	return out, rows.Err()
+}
+
 // AddItem runs in one transaction:
 //  1. UPDATE carts ... WHERE cart_id = ?  -> 0 rows means 404. It also takes
 //     the cart's row lock, so concurrent adds to the same cart queue up
@@ -278,8 +349,8 @@ func classifyMySQL(err error) error {
 	case errors.As(err, &myErr):
 		switch myErr.Number {
 		case 1040, // too many connections
-			1205, // lock wait timeout
-			1213, // deadlock (caller can retry)
+			1205,                   // lock wait timeout
+			1213,                   // deadlock (caller can retry)
 			2002, 2003, 2006, 2013: // can't connect / server gone away / lost connection
 			return fmt.Errorf("%w: %v", ErrUnavailable, err)
 		case 1452: // FK violation: cart vanished between our UPDATE and INSERT

@@ -17,6 +17,12 @@ data "aws_iam_policy_document" "cart_api_task" {
   }
 
   statement {
+    sid       = "CustomerHistoryQuery"
+    actions   = ["dynamodb:Query"]
+    resources = ["${module.dynamodb.table_arn}/index/customer_created_idx"]
+  }
+
+  statement {
     sid       = "CartTableHealthCheck"
     actions   = ["dynamodb:DescribeTable"]
     resources = [module.dynamodb.table_arn]

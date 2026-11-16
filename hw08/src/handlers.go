@@ -46,6 +46,37 @@ func (s *server) routes(r *gin.Engine) {
 	r.POST("/shopping-carts", s.createCart)
 	r.GET("/shopping-carts/:id", s.getCart)
 	r.POST("/shopping-carts/:id/items", s.addItem)
+	r.GET("/customers/:id/shopping-carts", s.customerCarts)
+}
+
+// GET /customers/:id/shopping-carts?limit=20
+// Cart history for one customer, newest first.
+func (s *server) customerCarts(c *gin.Context) {
+	id, ok := parseID(c.Param("id"))
+	if !ok {
+		badRequest(c, "Invalid customer ID", "customerId must be a positive int32")
+		return
+	}
+	limit := 20
+	if raw := c.Query("limit"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > 100 {
+			badRequest(c, "limit must be between 1 and 100", "")
+			return
+		}
+		limit = n
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), dbTimeout)
+	defer cancel()
+	carts, err := s.store.ListCustomerCarts(ctx, id, limit)
+	if err != nil {
+		s.storeError(c, "customer carts", err)
+		return
+	}
+	if carts == nil {
+		carts = []CartSummary{}
+	}
+	c.JSON(http.StatusOK, gin.H{"customer_id": id, "shopping_carts": carts})
 }
 
 func (s *server) health(c *gin.Context) {
@@ -55,7 +86,11 @@ func (s *server) health(c *gin.Context) {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"status": "unhealthy", "backend": s.store.Name(), "error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"status": "ok", "backend": s.store.Name()})
+	body := gin.H{"status": "ok", "backend": s.store.Name()}
+	if m, ok := s.store.(interface{ IDMode() string }); ok {
+		body["id_mode"] = m.IDMode()
+	}
+	c.JSON(http.StatusOK, body)
 }
 
 // POST /shopping-carts

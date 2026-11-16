@@ -5,6 +5,8 @@
     scripts/aws_run.py wait-backend mysql         # wait until /health reports that backend
     scripts/aws_run.py load OUT.json LABEL        # run tests/load_test.py in the VPC
     scripts/aws_run.py consistency OUT.json LABEL [extra args] # run tests/consistency_test.py in the VPC
+    scripts/aws_run.py wait-backend dynamodb:counter   # also wait for a specific ID_MODE
+    scripts/aws_run.py exp KIND OUT.json SCRIPT [args] # any tests/*.py that emits OUTPUT chunks
 
 Tests run as a one-off Fargate task (the runner image) in the same subnets
 and security group as the API, and print their results to stdout. This
@@ -60,7 +62,9 @@ def wait_backend(tf, backend, timeout=600):
             try:
                 with urllib.request.urlopen(f"http://{pub}:8080/health", timeout=5) as r:
                     body = json.loads(r.read())
-                if body.get("backend") == backend and body.get("status") == "ok":
+                want_backend, _, want_mode = backend.partition(":")
+                if (body.get("backend") == want_backend and body.get("status") == "ok"
+                        and (not want_mode or body.get("id_mode") == want_mode)):
                     print(f"healthy: backend={backend} private={priv} public={pub}")
                     return priv, pub
             except Exception:
@@ -144,6 +148,26 @@ def main():
             print("\n".join(lines[-30:]))
             sys.exit("no CONSISTENCY line found in logs")
         json.dump(json.loads(blob[-1][len("CONSISTENCY "):]), open(out, "w"), indent=2)
+        print(f"wrote {out}")
+    elif cmd == "exp":
+        kind, out, script = sys.argv[2], sys.argv[3], sys.argv[4]
+        lines = run_runner(tf, [f"/tests/{script}", "{API}", "/tmp/out.json", "--emit-stdout", *sys.argv[5:]],
+                           kind, kind)
+        chunks = {}
+        for l in lines:
+            if l.startswith("OUTPUT "):
+                head, _, body = l[len("OUTPUT "):].partition(" ")
+                i, n = map(int, head.split("/"))
+                chunks[i] = body
+        if not chunks or len(chunks) != n:
+            print("\n".join(lines[-30:]))
+            sys.exit(f"missing OUTPUT chunks: got {len(chunks)}")
+        obj = json.loads("".join(chunks[i] for i in sorted(chunks)))
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        json.dump(obj, open(out, "w"), indent=2)
+        for l in lines:
+            if not l.startswith("OUTPUT "):
+                print("  " + l)
         print(f"wrote {out}")
     else:
         sys.exit(__doc__)

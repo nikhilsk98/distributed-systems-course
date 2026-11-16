@@ -50,7 +50,12 @@ func main() {
 		c.Header("X-Backend", store.Name())
 		c.Next()
 	})
-	(&server{store: store}).routes(r)
+	srvHandlers := &server{store: store}
+	srvHandlers.routes(r)
+	if os.Getenv("DEBUG_ENDPOINTS") == "true" {
+		srvHandlers.debugRoutes(r)
+		log.Printf("debug endpoints enabled")
+	}
 
 	srv := &http.Server{
 		Addr:              ":" + getenv("PORT", "8080"),

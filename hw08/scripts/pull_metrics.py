@@ -3,6 +3,7 @@
 
     scripts/pull_metrics.py mysql
     scripts/pull_metrics.py dynamodb
+    scripts/pull_metrics.py mysql ext-mysql metrics/extra/mysql     # extra experiments
 
 The window is taken from results/aws_timeline.json: from 3 minutes before
 the first run with that label until 5 minutes after the last one (metrics
@@ -54,9 +55,10 @@ def fetch(queries, start, end):
 
 def main():
     db = sys.argv[1]
+    label = sys.argv[2] if len(sys.argv) > 2 else db
     tf = tf_outputs()
-    start, end = window(db)
-    outdir = os.path.join(ROOT, "metrics", db)
+    start, end = window(label)
+    outdir = os.path.join(ROOT, sys.argv[3]) if len(sys.argv) > 3 else os.path.join(ROOT, "metrics", db)
     os.makedirs(outdir, exist_ok=True)
     ecs = {"ClusterName": tf["ecs_cluster_name"], "ServiceName": tf["ecs_service_name"]}
 
@@ -83,7 +85,7 @@ def main():
     else:
         table = tf["dynamodb_table_name"]
         t = {"TableName": table}
-        ops = ["GetItem", "PutItem", "UpdateItem"]
+        ops = ["GetItem", "PutItem", "UpdateItem"] + (["Query"] if len(sys.argv) > 2 else [])
         groups.update({
             "ddb_latency": [query(f"lat_{o.lower()}_avg", "AWS/DynamoDB", "SuccessfulRequestLatency",
                                   {**t, "Operation": o}, "Average") for o in ops] +

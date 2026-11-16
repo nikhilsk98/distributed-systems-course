@@ -1,0 +1,165 @@
+{
+  "started_at": "2026-11-16T07:25:38+00:00",
+  "runs": [
+    {
+      "request": {
+        "iterations": 500,
+        "consistent": false,
+        "kind": "update",
+        "keys": 20,
+        "poll_interval_us": 0,
+        "max_wait_ms": 2000
+      },
+      "iterations": 500,
+      "stale": 0,
+      "stale_rate": 0,
+      "never_converged": 0,
+      "max_convergence_us": 0,
+      "stale_events": [],
+      "write_latency_us": {
+        "mean": 326.042,
+        "p50": 307,
+        "p95": 400,
+        "p99": 640,
+        "max": 1685
+      },
+      "first_read_latency_us": {
+        "mean": 242.02,
+        "p50": 226,
+        "p95": 293,
+        "p99": 566,
+        "max": 2983
+      },
+      "write_ack_to_read_start_us": {
+        "mean": 0.0723539999999997,
+        "p50": 0.083,
+        "p95": 0.125,
+        "p99": 0.25,
+        "max": 1.208
+      },
+      "errors": 0,
+      "started_at": "2026-11-16T07:25:38.581792464Z",
+      "elapsed_ms": 284
+    },
+    {
+      "request": {
+        "iterations": 500,
+        "consistent": true,
+        "kind": "update",
+        "keys": 20,
+        "poll_interval_us": 0,
+        "max_wait_ms": 2000
+      },
+      "iterations": 500,
+      "stale": 0,
+      "stale_rate": 0,
+      "never_converged": 0,
+      "max_convergence_us": 0,
+      "stale_events": [],
+      "write_latency_us": {
+        "mean": 311.256,
+        "p50": 293,
+        "p95": 425,
+        "p99": 632,
+        "max": 1352
+      },
+      "first_read_latency_us": {
+        "mean": 224.038,
+        "p50": 214,
+        "p95": 281,
+        "p99": 432,
+        "max": 1191
+      },
+      "write_ack_to_read_start_us": {
+        "mean": 0.061479999999999715,
+        "p50": 0.042,
+        "p95": 0.125,
+        "p99": 0.167,
+        "max": 1.417
+      },
+      "errors": 0,
+      "started_at": "2026-11-16T07:25:38.867408298Z",
+      "elapsed_ms": 268
+    },
+    {
+      "request": {
+        "iterations": 500,
+        "consistent": false,
+        "kind": "insert",
+        "keys": 20,
+        "poll_interval_us": 0,
+        "max_wait_ms": 2000
+      },
+      "iterations": 500,
+      "stale": 0,
+      "stale_rate": 0,
+      "never_converged": 0,
+      "max_convergence_us": 0,
+      "stale_events": [],
+      "write_latency_us": {
+        "mean": 278.28,
+        "p50": 272,
+        "p95": 306,
+        "p99": 557,
+        "max": 735
+      },
+      "first_read_latency_us": {
+        "mean": 212.38,
+        "p50": 209,
+        "p95": 228,
+        "p99": 241,
+        "max": 1163
+      },
+      "write_ack_to_read_start_us": {
+        "mean": 0.06335399999999973,
+        "p50": 0.042,
+        "p95": 0.125,
+        "p99": 0.25,
+        "max": 0.959
+      },
+      "errors": 0,
+      "started_at": "2026-11-16T07:25:39.136496548Z",
+      "elapsed_ms": 246
+    },
+    {
+      "request": {
+        "iterations": 500,
+        "consistent": true,
+        "kind": "insert",
+        "keys": 20,
+        "poll_interval_us": 0,
+        "max_wait_ms": 2000
+      },
+      "iterations": 500,
+      "stale": 0,
+      "stale_rate": 0,
+      "never_converged": 0,
+      "max_convergence_us": 0,
+      "stale_events": [],
+      "write_latency_us": {
+        "mean": 269.44,
+        "p50": 266,
+        "p95": 289,
+        "p99": 321,
+        "max": 634
+      },
+      "first_read_latency_us": {
+        "mean": 214.686,
+        "p50": 211,
+        "p95": 227,
+        "p99": 468,
+        "max": 1050
+      },
+      "write_ack_to_read_start_us": {
+        "mean": 0.07011999999999972,
+        "p50": 0.042,
+        "p95": 0.125,
+        "p99": 0.25,
+        "max": 1.542
+      },
+      "errors": 0,
+      "started_at": "2026-11-16T07:25:39.383217256Z",
+      "elapsed_ms": 242
+    }
+  ]
+}

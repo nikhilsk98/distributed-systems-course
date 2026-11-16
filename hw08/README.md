@@ -1,7 +1,7 @@
 # HW8: Shopping carts on MySQL (RDS) and DynamoDB
 
 One Go service, three storage backends picked by `DB_BACKEND=memory|mysql|dynamodb`.
-The full write-up is in [`report/report.md`](report/report.md) ([PDF](report/report.pdf)).
+The full write-up is the team report, [`report/HW8_Team_Report.pdf`](report/HW8_Team_Report.pdf) (Nikhil Shivakumar, Sameep Sawant, Santosh Sunkara, Kiet), which consolidates four independent deployments.
 Design reasoning is in [`notes/decisions.md`](notes/decisions.md), and what went wrong is in [`notes/journey.md`](notes/journey.md).
 
 ## Run locally (free)
@@ -57,12 +57,11 @@ terraform -chdir=terraform destroy
 ## Analysis (local, after destroy)
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install matplotlib markdown
+python3 -m venv .venv && .venv/bin/pip install matplotlib
 .venv/bin/python analysis/verify.py            # -> combined_results.json, screenshots/verification.png
 .venv/bin/python analysis/analyze.py           # -> analysis/tables.md, screenshots/analysis/*.png
 .venv/bin/python analysis/inmemory_compare.py
 python3 analysis/consistency_summary.py        # -> consistency_results.json
 .venv/bin/python scripts/plot_metrics.py mysql && .venv/bin/python scripts/plot_metrics.py dynamodb
 scripts/cloudwatch_widgets.py                  # official CloudWatch PNGs (needs AWS creds, data kept 15 days)
-.venv/bin/python scripts/build_report.py       # -> report/report.pdf
 ```

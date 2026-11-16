@@ -1,0 +1,55 @@
+{
+  "title": "RDS DatabaseConnections, session 1 (150-op tests)",
+  "view": "timeSeries",
+  "stacked": false,
+  "region": "us-east-1",
+  "metrics": [
+    [
+      "AWS/RDS",
+      "DatabaseConnections",
+      "DBInstanceIdentifier",
+      "hw08-mysql",
+      {
+        "stat": "Maximum",
+        "label": "connections (max)"
+      }
+    ]
+  ],
+  "stat": "Average",
+  "period": 60,
+  "start": "2026-11-16T04:31:57Z",
+  "end": "2026-11-16T04:41:54Z",
+  "timezone": "+0000",
+  "width": 1000,
+  "height": 420,
+  "yAxis": {
+    "left": {
+      "label": "connections",
+      "min": 0
+    }
+  },
+  "annotations": {
+    "vertical": [
+      [
+        {
+          "label": "mysql load",
+          "value": "2026-11-16T04:35:18Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:35:46Z"
+        }
+      ],
+      [
+        {
+          "label": "mysql consistency",
+          "value": "2026-11-16T04:36:20Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:36:50Z"
+        }
+      ]
+    ]
+  }
+}

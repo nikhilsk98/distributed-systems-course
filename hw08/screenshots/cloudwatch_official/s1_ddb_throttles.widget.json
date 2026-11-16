@@ -1,0 +1,111 @@
+{
+  "title": "DynamoDB throttling, session 1 (150-op tests) (empty = zero)",
+  "view": "timeSeries",
+  "stacked": false,
+  "region": "us-east-1",
+  "metrics": [
+    [
+      "AWS/DynamoDB",
+      "ThrottledRequests",
+      "TableName",
+      "hw08-shopping-carts",
+      "Operation",
+      "GetItem",
+      {
+        "stat": "Sum",
+        "label": "throttled GetItem"
+      }
+    ],
+    [
+      "AWS/DynamoDB",
+      "ThrottledRequests",
+      "TableName",
+      "hw08-shopping-carts",
+      "Operation",
+      "PutItem",
+      {
+        "stat": "Sum",
+        "label": "throttled PutItem"
+      }
+    ],
+    [
+      "AWS/DynamoDB",
+      "ThrottledRequests",
+      "TableName",
+      "hw08-shopping-carts",
+      "Operation",
+      "UpdateItem",
+      {
+        "stat": "Sum",
+        "label": "throttled UpdateItem"
+      }
+    ],
+    [
+      "AWS/DynamoDB",
+      "WriteThrottleEvents",
+      "TableName",
+      "hw08-shopping-carts",
+      {
+        "stat": "Sum",
+        "label": "write throttle events"
+      }
+    ],
+    [
+      "AWS/DynamoDB",
+      "ReadThrottleEvents",
+      "TableName",
+      "hw08-shopping-carts",
+      {
+        "stat": "Sum",
+        "label": "read throttle events"
+      }
+    ]
+  ],
+  "stat": "Average",
+  "period": 60,
+  "start": "2026-11-16T04:38:24Z",
+  "end": "2026-11-16T04:49:55Z",
+  "timezone": "+0000",
+  "width": 1000,
+  "height": 420,
+  "yAxis": {
+    "left": {
+      "label": "count",
+      "min": 0
+    }
+  },
+  "annotations": {
+    "vertical": [
+      [
+        {
+          "label": "dynamodb load",
+          "value": "2026-11-16T04:41:41Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:42:06Z"
+        }
+      ],
+      [
+        {
+          "label": "dynamodb consistency",
+          "value": "2026-11-16T04:42:36Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:43:10Z"
+        }
+      ],
+      [
+        {
+          "label": "dynamodb-extended consistency",
+          "value": "2026-11-16T04:43:51Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:44:49Z"
+        }
+      ]
+    ]
+  }
+}

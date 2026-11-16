@@ -14,6 +14,7 @@ the largest value.
 """
 import json
 import os
+import random
 from datetime import datetime
 
 import matplotlib
@@ -49,6 +50,28 @@ def stats(recs):
         "max_ms": max(ms),
         "success_rate_pct": 100.0 * sum(r["success"] for r in recs) / len(recs),
     }
+
+
+BOOT_N, BOOT_SEED = 10_000, 6650
+
+
+def bootstrap_mean_diff(a, b, n=BOOT_N, seed=BOOT_SEED):
+    """95% percentile-bootstrap CI for mean(a) - mean(b).
+
+    The two runs are independent samples (different requests, different
+    databases), so each one is resampled with replacement on its own.
+    """
+    rng = random.Random(seed)
+    la, lb = len(a), len(b)
+    diffs = []
+    for _ in range(n):
+        ma = sum(a[rng.randrange(la)] for _ in range(la)) / la
+        mb = sum(b[rng.randrange(lb)] for _ in range(lb)) / lb
+        diffs.append(ma - mb)
+    diffs.sort()
+    point = sum(a) / la - sum(b) / lb
+    return {"diff_ms": point, "ci95_low_ms": pct(diffs, 2.5), "ci95_high_ms": pct(diffs, 97.5),
+            "resamples": n, "seed": seed}
 
 
 def winner(metric, a, b, higher_is_better=False):
@@ -118,6 +141,15 @@ def main():
         warm[db] = stats(recs)
     res["overall_excluding_first_request"] = warm
 
+    # Bootstrap CI for the MySQL - DynamoDB mean difference (positive =
+    # MySQL slower). If the interval contains 0, 150 samples can't tell the
+    # two averages apart.
+    ms = lambda db, op=None: [r["response_time"] for r in by[db] if op is None or r["operation"] == op]
+    boot = {"overall": bootstrap_mean_diff(ms("mysql"), ms("dynamodb"))}
+    for op in OPS:
+        boot[op] = bootstrap_mean_diff(ms("mysql", op), ms("dynamodb", op))
+    res["bootstrap_mean_diff_mysql_minus_dynamodb"] = boot
+
     os.makedirs(os.path.join(ROOT, "analysis"), exist_ok=True)
     json.dump(res, open(os.path.join(ROOT, "analysis", "analysis_results.json"), "w"), indent=2)
 
@@ -132,6 +164,14 @@ def main():
            "| Database | Avg | P50 | P95 | P99 | Max |", "|---|---|---|---|---|---|"]
     md += [f"| {NAMES[db]} | {warm[db]['avg_ms']:.2f} | {warm[db]['p50_ms']:.2f} | {warm[db]['p95_ms']:.2f} | "
            f"{warm[db]['p99_ms']:.2f} | {warm[db]['max_ms']:.2f} |" for db in DBS]
+    md += ["", f"Bootstrap 95% CI for mean difference, MySQL minus DynamoDB ({BOOT_N:,} resamples, seed {BOOT_SEED}; "
+           "positive = MySQL slower)", "",
+           "| Scope | Mean difference (ms) | 95% CI (ms) | CI contains 0? |", "|---|---|---|---|"]
+    for k in ("overall", *OPS):
+        b = boot[k]
+        lab = "All 150 ops" if k == "overall" else OP_LABEL[k]
+        zero = "yes" if b["ci95_low_ms"] <= 0 <= b["ci95_high_ms"] else "no"
+        md.append(f"| {lab} | {b['diff_ms']:+.2f} | [{b['ci95_low_ms']:+.2f}, {b['ci95_high_ms']:+.2f}] | {zero} |")
     open(os.path.join(ROOT, "analysis", "tables.md"), "w").write("\n".join(md) + "\n")
     print("\n".join(md))
 

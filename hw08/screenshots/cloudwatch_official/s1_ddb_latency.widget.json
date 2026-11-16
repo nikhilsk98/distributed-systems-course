@@ -1,0 +1,99 @@
+{
+  "title": "DynamoDB SuccessfulRequestLatency (server side), session 1 (150-op tests)",
+  "view": "timeSeries",
+  "stacked": false,
+  "region": "us-east-1",
+  "metrics": [
+    [
+      "AWS/DynamoDB",
+      "SuccessfulRequestLatency",
+      "TableName",
+      "hw08-shopping-carts",
+      "Operation",
+      "GetItem",
+      {
+        "label": "GetItem"
+      }
+    ],
+    [
+      "AWS/DynamoDB",
+      "SuccessfulRequestLatency",
+      "TableName",
+      "hw08-shopping-carts",
+      "Operation",
+      "PutItem",
+      {
+        "label": "PutItem"
+      }
+    ],
+    [
+      "AWS/DynamoDB",
+      "SuccessfulRequestLatency",
+      "TableName",
+      "hw08-shopping-carts",
+      "Operation",
+      "UpdateItem",
+      {
+        "label": "UpdateItem"
+      }
+    ],
+    [
+      "AWS/DynamoDB",
+      "SuccessfulRequestLatency",
+      "TableName",
+      "hw08-shopping-carts",
+      "Operation",
+      "Query",
+      {
+        "label": "Query"
+      }
+    ]
+  ],
+  "stat": "Average",
+  "period": 60,
+  "start": "2026-11-16T04:38:24Z",
+  "end": "2026-11-16T04:49:55Z",
+  "timezone": "+0000",
+  "width": 1000,
+  "height": 420,
+  "yAxis": {
+    "left": {
+      "label": "ms",
+      "min": 0
+    }
+  },
+  "annotations": {
+    "vertical": [
+      [
+        {
+          "label": "dynamodb load",
+          "value": "2026-11-16T04:41:41Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:42:06Z"
+        }
+      ],
+      [
+        {
+          "label": "dynamodb consistency",
+          "value": "2026-11-16T04:42:36Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:43:10Z"
+        }
+      ],
+      [
+        {
+          "label": "dynamodb-extended consistency",
+          "value": "2026-11-16T04:43:51Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:44:49Z"
+        }
+      ]
+    ]
+  }
+}

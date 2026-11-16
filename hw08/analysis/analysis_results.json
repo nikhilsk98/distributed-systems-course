@@ -174,5 +174,35 @@
       "max_ms": 9.644,
       "success_rate_pct": 100.0
     }
+  },
+  "bootstrap_mean_diff_mysql_minus_dynamodb": {
+    "overall": {
+      "diff_ms": 0.3437933333333367,
+      "ci95_low_ms": -1.2627761666666635,
+      "ci95_high_ms": 1.62722866666667,
+      "resamples": 10000,
+      "seed": 6650
+    },
+    "create_cart": {
+      "diff_ms": -2.065220000000001,
+      "ci95_low_ms": -6.166634000000004,
+      "ci95_high_ms": 0.41914999999999863,
+      "resamples": 10000,
+      "seed": 6650
+    },
+    "add_items": {
+      "diff_ms": 3.577980000000002,
+      "ci95_low_ms": 2.3202589999999996,
+      "ci95_high_ms": 5.747555499999998,
+      "resamples": 10000,
+      "seed": 6650
+    },
+    "get_cart": {
+      "diff_ms": -0.4813799999999988,
+      "ci95_low_ms": -0.7624075000000003,
+      "ci95_high_ms": -0.23803649999999943,
+      "resamples": 10000,
+      "seed": 6650
+    }
   }
 }

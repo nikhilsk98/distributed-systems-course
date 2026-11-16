@@ -1,0 +1,133 @@
+{
+  "title": "ECS service CPUUtilization (% of 0.25 vCPU), session 2 (extra experiments)",
+  "view": "timeSeries",
+  "stacked": false,
+  "region": "us-east-1",
+  "metrics": [
+    [
+      "AWS/ECS",
+      "CPUUtilization",
+      "ClusterName",
+      "hw08-carts-cluster",
+      "ServiceName",
+      "hw08-carts",
+      {
+        "label": "average"
+      }
+    ],
+    [
+      "...",
+      {
+        "stat": "Maximum",
+        "label": "max"
+      }
+    ]
+  ],
+  "stat": "Average",
+  "period": 60,
+  "start": "2026-11-16T07:35:07Z",
+  "end": "2026-11-16T08:25:12Z",
+  "timezone": "+0000",
+  "width": 1000,
+  "height": 420,
+  "yAxis": {
+    "left": {
+      "label": "%",
+      "min": 0
+    }
+  },
+  "annotations": {
+    "vertical": [
+      [
+        {
+          "label": "ext-mysql-ramp",
+          "value": "2026-11-16T07:38:34Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T07:40:49Z"
+        }
+      ],
+      [
+        {
+          "label": "ext-mysql-history",
+          "value": "2026-11-16T07:41:13Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T07:41:45Z"
+        }
+      ],
+      [
+        {
+          "label": "ext-dynamodb-ramp",
+          "value": "2026-11-16T07:43:35Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T07:45:43Z"
+        }
+      ],
+      [
+        {
+          "label": "ext-dynamodb-history",
+          "value": "2026-11-16T07:46:10Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T07:46:45Z"
+        }
+      ],
+      [
+        {
+          "label": "ext-dynamodb-probe",
+          "value": "2026-11-16T08:12:51Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T08:14:30Z"
+        }
+      ],
+      [
+        {
+          "label": "ext-dynamodb-burst-random",
+          "value": "2026-11-16T08:15:04Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T08:15:36Z"
+        }
+      ],
+      [
+        {
+          "label": "ext-dynamodb-burst-random",
+          "value": "2026-11-16T08:16:12Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T08:16:41Z"
+        }
+      ],
+      [
+        {
+          "label": "ext-dynamodb-burst-counter",
+          "value": "2026-11-16T08:18:25Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T08:19:00Z"
+        }
+      ],
+      [
+        {
+          "label": "ext-dynamodb-burst-counter",
+          "value": "2026-11-16T08:19:32Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T08:20:07Z"
+        }
+      ]
+    ]
+  }
+}

@@ -30,3 +30,12 @@ Sensitivity: overall stats without each run's first request (149 ops each)
 |---|---|---|---|---|---|
 | MySQL (RDS) | 5.01 | 3.68 | 8.05 | 11.93 | 56.95 |
 | DynamoDB | 4.18 | 4.45 | 5.91 | 7.10 | 9.64 |
+
+Bootstrap 95% CI for mean difference, MySQL minus DynamoDB (10,000 resamples, seed 6650; positive = MySQL slower)
+
+| Scope | Mean difference (ms) | 95% CI (ms) | CI contains 0? |
+|---|---|---|---|
+| All 150 ops | +0.34 | [-1.26, +1.63] | yes |
+| CREATE_CART | -2.07 | [-6.17, +0.42] | yes |
+| ADD_ITEMS | +3.58 | [+2.32, +5.75] | no |
+| GET_CART | -0.48 | [-0.76, -0.24] | no |

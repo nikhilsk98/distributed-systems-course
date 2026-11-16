@@ -32,25 +32,39 @@ The pool saturates from 25 sessions up, and by 50 almost every call queues for a
 
 # STEP II: DynamoDB learning notes
 
-**Partition key.** `shopping_cart_id` (Number), no sort key, one item per cart with items embedded as a map. GET is one `GetItem`, add is one atomic `UpdateItem` (`SET items.#pid = if_not_exists(...) + :q`), and create is a conditional `PutItem`. On paper I rejected `customer_id` as the key (a heavy customer would be a hot partition, and get-by-id would need an index). The id scheme was the real question, because DynamoDB has no AUTO_INCREMENT. My first idea was a counter item, and I'd rejected it on paper as a hot key. In round two I built it (`ID_MODE=counter`: `UpdateItem ADD next_id` on one item, then the put) and measured it against random int32 ids with 3,000 creates at 100 concurrent, twice per mode:
+**Partition key.** `shopping_cart_id` (Number), no sort key, one item per cart with items embedded as a map. GET is one `GetItem`, add is one atomic `UpdateItem` (`SET items.#pid = if_not_exists(...) + :q`), and create is a conditional `PutItem`. I rejected `customer_id` as the key (a heavy customer would be a hot partition). The real question was ids, because DynamoDB has no AUTO_INCREMENT. My first idea was a counter item, which I'd rejected on paper as a hot key. In round two I built it (`ID_MODE=counter`: `UpdateItem ADD next_id`, then the put) and measured it against random int32 ids, 3,000 creates at 100 concurrent, twice per mode:
 
 | ID mode | Creates/s | P50 | P95 | P99 | Throttles (SDK + CloudWatch) |
 |---|---|---|---|---|---|
 | random (runs 1, 2) | 566, 567 | 190, 192 ms | 296, 293 ms | 390, 314 ms | 0 |
 | counter (runs 1, 2) | 313, 326 | 298, 299 ms | 506, 494 ms | 992, 593 ms | 0 |
 
-Counter ids cost **44% of create throughput and ~107 ms at P50**, with **no throttling at all**. The counter item took ~320 writes/s, under DynamoDB's documented 1,000 writes/s per partition, so the hot key never got hot enough to be rejected at this rate. The cost was the second, serial call on an already CPU-bound task. At a higher create rate it would hit that per-partition ceiling, which random ids never do. So random ids plus `attribute_not_exists` stayed. That evidence comes from latency, the SDK retry counter I added, and CloudWatch throttle metrics; I didn't use Contributor Insights because it's paid.
+Counter ids cost **44% of create throughput and ~107 ms at P50**, with **zero throttles**. At ~320 writes/s the counter item stayed under DynamoDB's documented 1,000 writes/s per partition, so the cost was the second, serial call on a CPU-bound task. At a higher rate it would hit that ceiling, which random ids never do, so random ids plus `attribute_not_exists` stayed. (The evidence is latency, my SDK retry counter and CloudWatch throttle metrics; Contributor Insights is paid.)
 
-**Eventual consistency, measured three ways.**
-1. *Client-side, quiet.* In the first session, a write followed by an immediate HTTP GET was never stale: 0 of 1,240 eventual reads.
-2. *Client-side, under load.* In the ramp, **7 of 1,600 GETs (0.44%)** came back 200 with fewer items than the session had just added. 5 of the 7 were at 100 sessions; MySQL had 0 of 2,400.
-3. *Server-side probe.* `/debug/consistency-probe` writes and then reads inside the service, with a ~0.3 µs gap. Eventual reads were stale **3 of 3,000 times after an update (0.10%) and 27 of 3,000 after an insert (0.90%)**. Every stale read converged within **5.7 ms (update) and 15.9 ms (insert)**, after at most 5 re-reads. Strong reads: 0 of 6,000.
+**Eventual consistency, measured three ways.** (1) Write then immediate HTTP GET, first session: 0 of 1,240 eventual reads stale. (2) Under load in the ramp: **7 of 1,600 GETs (0.44%)** returned 200 with fewer items than just added, 5 of them at 100 sessions; MySQL had 0 of 2,400. (3) A server-side probe (`/debug/consistency-probe`, write then read inside the service, ~0.3 µs gap): eventual reads were stale **3/3,000 after updates (0.10%) and 27/3,000 after inserts (0.90%)**, all converged within **5.7 and 15.9 ms**; strong reads 0 of 6,000. The window is real but measured in milliseconds, which is why test (1), with an HTTP round trip in the way, missed it.
 
-So the window is real but measured in milliseconds. My first-session test missed it because the HTTP round trip was longer than the window.
+**Customer history and the GSI trade-off.** MySQL used its existing index: P50 **1.69–1.81 ms** (1 to 50 carts), and a just-created cart was always listed (0/300 misses). DynamoDB needed a KEYS_ONLY GSI on `customer_id` + `created_at` (one small extra write per create): P50 **3.01–3.88 ms**, and **the new cart was missing 68 of 300 times (22.7%)** right after a create, appearing after a median 5.8 ms (max 218 ms), because GSIs update asynchronously and can't be read strongly.
 
-**Customer history and the GSI trade-off.** MySQL already had the index: history P50 was **1.69 ms (1 cart) to 1.81 ms (50 carts)**, and a just-created cart was always listed (0 of 300 misses). DynamoDB needed a GSI on `customer_id` + `created_at` (KEYS_ONLY, so each create pays one small extra index write). Its P50 was **3.01–3.88 ms**, and right after a create **the new cart was missing 68 of 300 times (22.7%)**. It appeared after a median 5.8 ms (max 218 ms), because GSIs are updated asynchronously and can't be read strongly.
+**Key differences from MySQL.**
 
-**What surprised me.** (1) The counter didn't throttle; the double call hurt more than the hot key. (2) Consistency only showed up when I removed the network gap or added load, and the GSI is much "more eventual" than the table. (3) Under load, DynamoDB's server latency stayed at 0.8–1.7 ms for GetItem and 2.7–4.3 ms for writes, while my clients saw 100–190 ms. All of that was queueing in my 0.25 vCPU task.
+| | MySQL | DynamoDB |
+|---|---|---|
+| Data model | 2 normalized tables, joined on read | 1 item per cart, items embedded as a map |
+| Add item | transaction: UPDATE cart + INSERT…ON DUPLICATE KEY | one atomic `UpdateItem` expression |
+| Ids | AUTO_INCREMENT | random int32 + conditional put |
+| Missing cart on add | UPDATE matched 0 rows → 404 | ConditionalCheckFailed → 404 |
+| Ad-hoc queries | any SQL; history used an existing index | only what the keys allow; history needed a GSI |
+| Connection handling | pool to size (20/task, 61 server-wide) | stateless HTTPS; SDK retries, idle-connection pool |
+| Schema changes | migration file applied on startup | none; attributes just appear |
+| Provision time | 5m38s / 5m06s | 16 s / 29 s (with GSI) |
+
+**SQL vs NoSQL trade-offs I ran into.**
+- DynamoDB made me fix my queries *before* my data model. Customer history was free in MySQL and a GSI project in DynamoDB.
+- One atomic `UpdateItem` replaced a four-round-trip transaction (add_items 42% faster), but only because the cart is a single item. Anything spanning entities is MySQL's strength.
+- MySQL has to be sized (instance, `max_connections`, pool) and was cheap in app CPU per call. DynamoDB had nothing to size but cost ~1.5× the app CPU per call.
+- MySQL is read-your-writes; DynamoDB's table is stale for milliseconds, and its GSI for longer.
+
+**What surprised me.** The counter never throttled; the double call hurt more than the hot key. And under load, DynamoDB's server latency stayed at 0.8–1.7 ms (GetItem) while my clients saw 100–190 ms, all of it queueing in my 0.25 vCPU task.
 
 # STEP III: Comparison report
 
@@ -77,7 +91,7 @@ So the window is real but measured in milliseconds. My first-session test missed
 | ADD_ITEMS | 8.46 | 4.88 | DynamoDB by 3.58 ms (42.3%) |
 | GET_CART | 2.60 | 3.08 | MySQL by 0.48 ms (15.6%) |
 
-**Reading it.** One sequential client, so this measures per-call cost. MySQL wins single-statement calls: a persistent binary connection beats a signed HTTPS request (P50 −0.76 ms, GET −0.48 ms). DynamoDB wins the read-modify-write by 42%, because one `UpdateItem` replaces a four-round-trip transaction, and that's where its tighter P95/P99 comes from. The create gap is mostly DynamoDB's cold first request (95 ms). Without each run's first request, the create averages are 3.96 vs 4.60 ms. Both are ~10× under the 50 ms target.
+**Reading it.** One sequential client, so this measures per-call cost. MySQL wins single-statement calls: a persistent binary connection beats a signed HTTPS request (P50 −0.76 ms, GET −0.48 ms). DynamoDB wins the read-modify-write by 42%, because one `UpdateItem` replaces a four-round-trip transaction, and that's where its tighter P95/P99 comes from. The create gap is mostly DynamoDB's cold first request (95 ms). Without each run's first request, the create averages are 3.96 vs 4.60 ms. Both are ~10× under the 50 ms target. **How sure can I be with 50 samples per operation?** A 10,000-resample bootstrap of the MySQL − DynamoDB mean difference gives 95% CIs of [+2.32, +5.75] ms for add_items and [−0.76, −0.24] ms for get_cart, so those two differences are real. For create_cart ([−6.17, +0.42] ms) and the overall average ([−1.26, +1.63] ms) the CI contains zero, so the 0.34 ms "DynamoDB wins on average" is not distinguishable from a tie (`analysis/tables.md`).
 
 ## What changes under concurrency (supporting evidence)
 
@@ -115,7 +129,7 @@ Rough cost from list prices (an estimate, not a bill): both sessions together co
 
 - **A: Startup MVP (100 users/day, 1 dev, tight budget): MySQL.** Both are far under capacity. MySQL answered customer history with an existing index (1.7 ms, always consistent), where DynamoDB needed a new GSI that was stale 22.7% of the time right after a create. Queries will change weekly. The free-tier t3.micro removes DynamoDB's idle-cost edge.
 - **B: Growing business (10K users/day, 5 devs, new features): MySQL for the core.** A few requests per second is nothing for a t3.micro, which used at most 22.5% CPU at ~820 calls/s. Five developers adding reports and joins benefit from SQL, FKs and CHECKs. If carts become a hot path, move only carts to DynamoDB.
-- **C: High-traffic events (1M spike, revenue-critical): DynamoDB for carts, with a bigger app tier.** At the database level it's the safer bet: no connection budget (the t3.micro caps at 61), 0 throttles, flat server latency, and a 42% cheaper add at low load. My ramp also showed the catch: the DynamoDB client used ~1.5× the app CPU per call, so scale the service tier with it. Pre-warm or provision before a known spike, and use random ids (the counter design cut create throughput by 44%).
+- **C: High-traffic events (1M spike, revenue-critical): DynamoDB for carts, with a bigger app tier.** At the database level it's the safer bet: no connection budget (the t3.micro caps at 61), 0 throttles, flat server latency, and a 42% faster add at low load. My ramp also showed the catch: the DynamoDB client used ~1.5× the app CPU per call, so scale the service tier with it. Pre-warm or provision before a known spike, and use random ids (the counter design cut create throughput by 44%).
 - **D: Global platform: DynamoDB global tables for carts/sessions, relational for orders.** Multi-region multi-writer isn't something single-writer RDS does. I only measured one region, and the eventual-consistency numbers above get worse across regions (last writer wins). That's fine for carts, not for money.
 
 ## Recommendation
@@ -172,7 +186,35 @@ Rough cost from list prices (an estimate, not a bill): both sessions together co
 
 The full extra tables (every ramp level and op, pool deltas, probe and history details) are in `analysis/extra_tables.md`, generated by `analysis/extra_analysis.py` from `results/aws_extra/`.
 
-# Appendix C: Files
+# Appendix C: Official CloudWatch images
+
+Rendered by CloudWatch itself with `aws cloudwatch get-metric-widget-image` (`scripts/cloudwatch_widgets.py`), using the windows in `results/aws_timeline.json`. Shaded bands are test-runner tasks; times are UTC. These cover the same datapoints as my own charts above.
+
+![RDS CPUUtilization, session 1.](../screenshots/cloudwatch_official/s1_rds_cpu.png)
+
+![RDS DatabaseConnections, session 1.](../screenshots/cloudwatch_official/s1_rds_connections.png)
+
+![ECS service CPU, session 1.](../screenshots/cloudwatch_official/s1_ecs_cpu.png)
+
+![DynamoDB server-side latency, session 1.](../screenshots/cloudwatch_official/s1_ddb_latency.png)
+
+![DynamoDB consumed capacity, session 1.](../screenshots/cloudwatch_official/s1_ddb_capacity.png)
+
+![DynamoDB throttling, session 1 (no datapoints = zero).](../screenshots/cloudwatch_official/s1_ddb_throttles.png)
+
+![RDS CPUUtilization, session 2 (MySQL ramp and history).](../screenshots/cloudwatch_official/s2_rds_cpu.png)
+
+![RDS DatabaseConnections, session 2.](../screenshots/cloudwatch_official/s2_rds_connections.png)
+
+![ECS service CPU, session 2 (% of the 0.25 vCPU reservation).](../screenshots/cloudwatch_official/s2_ecs_cpu.png)
+
+![DynamoDB server-side latency, session 2.](../screenshots/cloudwatch_official/s2_ddb_latency.png)
+
+![DynamoDB consumed capacity, session 2.](../screenshots/cloudwatch_official/s2_ddb_capacity.png)
+
+![DynamoDB throttling, session 2, both id modes (no datapoints = zero).](../screenshots/cloudwatch_official/s2_ddb_throttles.png)
+
+# Appendix D: Files
 
 | What | Where |
 |---|---|

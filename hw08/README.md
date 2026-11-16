@@ -63,5 +63,6 @@ python3 -m venv .venv && .venv/bin/pip install matplotlib markdown
 .venv/bin/python analysis/inmemory_compare.py
 python3 analysis/consistency_summary.py        # -> consistency_results.json
 .venv/bin/python scripts/plot_metrics.py mysql && .venv/bin/python scripts/plot_metrics.py dynamodb
+scripts/cloudwatch_widgets.py                  # official CloudWatch PNGs (needs AWS creds, data kept 15 days)
 .venv/bin/python scripts/build_report.py       # -> report/report.pdf
 ```

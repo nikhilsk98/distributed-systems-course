@@ -1,0 +1,103 @@
+{
+  "title": "ECS service CPUUtilization (% of 0.25 vCPU), session 1 (150-op tests)",
+  "view": "timeSeries",
+  "stacked": false,
+  "region": "us-east-1",
+  "metrics": [
+    [
+      "AWS/ECS",
+      "CPUUtilization",
+      "ClusterName",
+      "hw08-carts-cluster",
+      "ServiceName",
+      "hw08-carts",
+      {
+        "label": "average"
+      }
+    ],
+    [
+      "...",
+      {
+        "stat": "Maximum",
+        "label": "max"
+      }
+    ]
+  ],
+  "stat": "Average",
+  "period": 60,
+  "start": "2026-11-16T04:31:57Z",
+  "end": "2026-11-16T04:49:55Z",
+  "timezone": "+0000",
+  "width": 1000,
+  "height": 420,
+  "yAxis": {
+    "left": {
+      "label": "%",
+      "min": 0
+    }
+  },
+  "annotations": {
+    "vertical": [
+      [
+        {
+          "label": "mysql load",
+          "value": "2026-11-16T04:35:18Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:35:46Z"
+        }
+      ],
+      [
+        {
+          "label": "mysql consistency",
+          "value": "2026-11-16T04:36:20Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:36:50Z"
+        }
+      ],
+      [
+        {
+          "label": "memory load",
+          "value": "2026-11-16T04:39:13Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:39:38Z"
+        }
+      ],
+      [
+        {
+          "label": "dynamodb load",
+          "value": "2026-11-16T04:41:41Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:42:06Z"
+        }
+      ],
+      [
+        {
+          "label": "dynamodb consistency",
+          "value": "2026-11-16T04:42:36Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:43:10Z"
+        }
+      ],
+      [
+        {
+          "label": "dynamodb-extended consistency",
+          "value": "2026-11-16T04:43:51Z",
+          "color": "#aaaaaa"
+        },
+        {
+          "value": "2026-11-16T04:44:49Z"
+        }
+      ]
+    ]
+  }
+}

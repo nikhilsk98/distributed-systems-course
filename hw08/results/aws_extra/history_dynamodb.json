@@ -1,0 +1,75 @@
+{
+  "label": "dynamodb",
+  "started_at": "2026-11-16T07:46:13+00:00",
+  "latency_ms": {
+    "history_1_carts": {
+      "count": 200,
+      "mean": 3.157,
+      "p50": 3.006,
+      "p95": 3.611,
+      "p99": 4.365,
+      "max": 16.333,
+      "min": 2.64
+    },
+    "history_10_carts": {
+      "count": 200,
+      "mean": 3.465,
+      "p50": 3.263,
+      "p95": 4.421,
+      "p99": 5.119,
+      "max": 17.85,
+      "min": 2.686
+    },
+    "history_50_carts": {
+      "count": 200,
+      "mean": 4.359,
+      "p50": 3.875,
+      "p95": 5.767,
+      "p99": 21.619,
+      "max": 25.833,
+      "min": 3.263
+    },
+    "get_cart_baseline": {
+      "count": 200,
+      "mean": 2.768,
+      "p50": 2.065,
+      "p95": 3.119,
+      "p99": 23.971,
+      "max": 35.692,
+      "min": 1.732
+    }
+  },
+  "returned": {
+    "history_1_carts": 1,
+    "history_10_carts": 10,
+    "history_50_carts": 50
+  },
+  "order_ok": {
+    "history_1_carts": true,
+    "history_10_carts": true,
+    "history_50_carts": true
+  },
+  "read_after_create": {
+    "attempts": 300,
+    "missing_on_first_list": 68,
+    "missing_rate": 0.2267,
+    "extra_polls": {
+      "count": 68,
+      "mean": 2.162,
+      "p50": 1.0,
+      "p95": 2.65,
+      "p99": 27.13,
+      "max": 68,
+      "min": 1
+    },
+    "time_until_visible_ms": {
+      "count": 68,
+      "mean": 9.246,
+      "p50": 5.759,
+      "p95": 10.519,
+      "p99": 84.743,
+      "max": 217.956,
+      "min": 4.229
+    }
+  }
+}

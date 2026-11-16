@@ -89,3 +89,44 @@ Total time with anything running in AWS: about **26 minutes** (04:25 → 04:51).
 - Add a pool-stats endpoint (`db.Stats()`: open/in-use/idle/wait count) before going to AWS. The RDS DatabaseConnections metric is 1-minute resolution and only shows the server side.
 - Run each load test 3 times and report the spread. With 50 samples per operation, one outlier moves P99 a lot (see the 57 ms add).
 - Put a `.dockerignore` in on day one.
+
+# Round 2: the extra experiments
+
+After submitting the first version I compared the report against the spec line by line and found five gaps: no concurrency beyond 10 writers, no app-side pool data, no 50-item cart on AWS, no real partition-key comparison, and consistency only measured across an HTTP round trip. This part is what happened while closing them.
+
+## 11. Git hung on my own repo
+
+**What:** `git log`, `git fetch` and `git merge-base` sat forever at 0% CPU. The repo lives under `~/Documents`, which macOS syncs to iCloud Drive, and iCloud had evicted 223 loose objects in `.git/objects` to save disk space (`ls -lO` shows them as `dataless`). Reading one blocks until iCloud downloads it, and `brctl download` didn't bring them back.
+
+**Fix:** I cloned the repo fresh into `~/dev/` (not synced) and copied the HW8 files into `hw08/` there. All the work since then happens in that clone. Lesson: a git repo doesn't belong in an iCloud-synced folder.
+
+## 12. The lab session ran out in the middle of the AWS run
+
+**What:** The second session started at 07:31 UTC. The MySQL ramp, the MySQL history test, the DynamoDB ramp and the DynamoDB history test all finished. Then the runner task for the consistency probe started, and the next `ecs describe-tasks` came back `AccessDeniedException ... explicit deny ... voc-cancel-cred`. Learner Lab sessions last 4 hours, and I'd started this one for the first session at about 03:50 UTC, so it expired at about 07:50, in the middle of my run. Every call was denied after that, including the ones `terraform destroy` needs. RDS, the table, the ECS service and the ECR repos all kept existing while I couldn't touch them.
+
+**Fix:** Restart the lab, paste the new credentials, and resume from the probe with `scripts/extra_session_resume.sh`. It re-applies the DynamoDB config, because the task might have been replaced while the lab was down. The finished results were already on disk, since `aws_run.py` writes each file as soon as its runner task stops. Lesson: check how much lab time is left *before* `terraform apply`, and start a fresh lab session for any run longer than a few minutes.
+
+## 13. Second AWS session timeline
+
+| Step | UTC | Notes |
+|---|---|---|
+| ECR repos + image push, full apply | 07:31 → 07:37 | RDS took 5m06s this time |
+| MySQL ramp (with pool 10 / 40 re-runs) | 07:38 → 07:41 | 0 HTTP errors |
+| MySQL customer history | 07:41 → 07:42 | |
+| Switch to DynamoDB, ramp | 07:43 → 07:46 | |
+| DynamoDB customer history | 07:46 → 07:47 | |
+| Probe runner started, credentials cancelled | ~07:47 | everything denied, resources idle |
+| New lab session, resume script | 08:12 | same task still running, apply was a no-op |
+| Probe, random bursts, switch to counter, counter bursts | 08:12 → 08:20 | |
+| Metrics pulled, `terraform destroy` | 08:24 → 08:28 | 22 destroyed, CLI check clean (`results/aws_extra/teardown_verification.txt`) |
+
+Total with anything in AWS: about **57 minutes** (07:31 → 08:28). RDS existed for about 55 of them, and about 25 of those were the dead time while the credentials were cancelled. Across both sessions, AWS resources were up for about 83 minutes in total.
+
+## 14. Things in the second round's numbers I had to think about
+
+- **Every level of both ramps ran at the CPU quota.** The API's own CPU counter showed 24–25% of one core from 10 sessions upward, which is all of a 0.25 vCPU task. CloudWatch's ECS CPUUtilization (1-minute max) said 99.3–99.5%. Meanwhile RDS CPU peaked at 22.5% and DynamoDB's server-side latency stayed at 0.8–1.7 ms for GetItem. So the "database comparison" under load is really a comparison of how much app-task CPU each client library burns per call.
+- **Latency comes in ~100 ms steps.** The create-latency CDFs have flat shelves just under 100, 200 and 300 ms, and the P99s at 10 sessions sit at 52–87 ms on both databases. That's what Linux CPU quotas look like: a task over its quota gets paused until the next 100 ms period. I can't see the throttle counter from inside Fargate, so this is inference, but it fits all of the data.
+- **My ramp "errors" weren't errors.** The DynamoDB ramp reported 1, 2, 0 and 5 failed GETs, but every response was a 200. The test counts a GET as failed when the cart has the wrong number of items. These were stale eventually consistent reads: the first ones I ever caught over HTTP, and they only appeared under load.
+- **The probe finally saw staleness, and inserts were worse than updates:** 27/3000 for brand-new items vs 3/3000 for updates, all converged within 16 ms, and 0 with strong reads. I don't know why new keys lag more often. I'm reporting it, not explaining it.
+- **The pool churned connections.** `max_idle_closed` jumped by 378 in the 25-session level alone. In-use bounced between 10 and 20, and every connection returned while 10 were already idle got closed, then reopened a moment later. The server-side `Connections` counter went from 27 to 447 over the ramp. MaxIdle below MaxOpen is fine for bursty traffic and wasteful under steady load.
+- **Counter ids didn't throttle at all.** I expected throttles. But the counter item only took about 320 writes/s, under DynamoDB's documented 1,000 writes/s per partition, because my CPU-bound task couldn't push more. The slowdown came from doing two calls per create on a task that was already out of CPU.

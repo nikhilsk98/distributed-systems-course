@@ -1,0 +1,78 @@
+{
+  "db_backend": {
+    "sensitive": false,
+    "type": "string",
+    "value": "mysql"
+  },
+  "dynamodb_table_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "hw08-shopping-carts"
+  },
+  "ecr_repository_url": {
+    "sensitive": false,
+    "type": "string",
+    "value": "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-cart-api"
+  },
+  "ecr_runner_repository_url": {
+    "sensitive": false,
+    "type": "string",
+    "value": "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner"
+  },
+  "ecs_cluster_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "hw08-carts-cluster"
+  },
+  "ecs_security_group_id": {
+    "sensitive": false,
+    "type": "string",
+    "value": "sg-02e310eb16da77167"
+  },
+  "ecs_service_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "hw08-carts"
+  },
+  "id_mode": {
+    "sensitive": false,
+    "type": "string",
+    "value": "random"
+  },
+  "least_privilege_task_policy_json": {
+    "sensitive": false,
+    "type": "string",
+    "value": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"CartTableItemAccess\",\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"dynamodb:UpdateItem\",\n        \"dynamodb:PutItem\",\n        \"dynamodb:GetItem\"\n      ],\n      \"Resource\": \"arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts\"\n    },\n    {\n      \"Sid\": \"CustomerHistoryQuery\",\n      \"Effect\": \"Allow\",\n      \"Action\": \"dynamodb:Query\",\n      \"Resource\": \"arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts/index/customer_created_idx\"\n    },\n    {\n      \"Sid\": \"CartTableHealthCheck\",\n      \"Effect\": \"Allow\",\n      \"Action\": \"dynamodb:DescribeTable\",\n      \"Resource\": \"arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts\"\n    }\n  ]\n}"
+  },
+  "log_group_name": {
+    "sensitive": false,
+    "type": "string",
+    "value": "/ecs/hw08-carts"
+  },
+  "public_subnet_ids": {
+    "sensitive": false,
+    "type": [
+      "list",
+      "string"
+    ],
+    "value": [
+      "subnet-0908d914c0d31944b",
+      "subnet-010d549a0cc15cbef"
+    ]
+  },
+  "rds_endpoint": {
+    "sensitive": false,
+    "type": "string",
+    "value": "hw08-mysql.ctnuaei1kh9m.us-east-1.rds.amazonaws.com:3306"
+  },
+  "rds_identifier": {
+    "sensitive": false,
+    "type": "string",
+    "value": "hw08-mysql"
+  },
+  "runner_task_family": {
+    "sensitive": false,
+    "type": "string",
+    "value": "hw08-carts-runner"
+  }
+}

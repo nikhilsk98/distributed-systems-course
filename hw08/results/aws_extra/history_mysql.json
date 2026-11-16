@@ -1,0 +1,59 @@
+{
+  "label": "mysql",
+  "started_at": "2026-11-16T07:41:15+00:00",
+  "latency_ms": {
+    "history_1_carts": {
+      "count": 200,
+      "mean": 1.701,
+      "p50": 1.686,
+      "p95": 1.832,
+      "p99": 2.003,
+      "max": 2.435,
+      "min": 1.573
+    },
+    "history_10_carts": {
+      "count": 200,
+      "mean": 1.722,
+      "p50": 1.691,
+      "p95": 1.864,
+      "p99": 2.044,
+      "max": 3.371,
+      "min": 1.565
+    },
+    "history_50_carts": {
+      "count": 200,
+      "mean": 1.828,
+      "p50": 1.815,
+      "p95": 1.961,
+      "p99": 2.05,
+      "max": 2.106,
+      "min": 1.705
+    },
+    "get_cart_baseline": {
+      "count": 200,
+      "mean": 1.717,
+      "p50": 1.703,
+      "p95": 1.857,
+      "p99": 1.982,
+      "max": 2.495,
+      "min": 1.564
+    }
+  },
+  "returned": {
+    "history_1_carts": 1,
+    "history_10_carts": 10,
+    "history_50_carts": 50
+  },
+  "order_ok": {
+    "history_1_carts": true,
+    "history_10_carts": true,
+    "history_50_carts": true
+  },
+  "read_after_create": {
+    "attempts": 300,
+    "missing_on_first_list": 0,
+    "missing_rate": 0.0,
+    "extra_polls": null,
+    "time_until_visible_ms": null
+  }
+}

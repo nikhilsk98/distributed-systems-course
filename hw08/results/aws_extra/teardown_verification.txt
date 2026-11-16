@@ -1,0 +1,21 @@
+Teardown verification, 2026-11-16T08:27:56Z, us-east-1
+## RDS instances
+## RDS subnet groups (hw08)
+## DynamoDB tables
+## ECS clusters
+arn:aws:ecs:us-east-1:719602427292:cluster/default
+## ECS running tasks in default
+## ECS task definitions ACTIVE (hw08)
+## ECR repos
+## SSM params /hw08
+## Log groups /ecs/hw08
+## Security groups hw08*
+## Subnets 172.31.96/97
+## VPC endpoints
+## ENIs in use by ECS/RDS
+## Running EC2 instances
+## NAT gateways
+## Load balancers
+## Elastic IPs
+## Terraform state resources
+       0

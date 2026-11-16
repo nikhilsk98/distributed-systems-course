@@ -1,0 +1,13 @@
+2026/11/16 07:38:03 mysql pool: max_open=20 max_idle=10 max_lifetime=5m0s max_idle_time=1m0s
+2026/11/16 07:38:03 starting with DB_BACKEND=mysql DDB_CONSISTENT_READ=false
+2026/11/16 07:38:03 debug endpoints enabled
+2026/11/16 07:38:03 mysql: schema applied, ready
+2026/11/16 07:39:48 mysql pool resized: max_open=10 max_idle=5
+2026/11/16 07:40:08 mysql pool resized: max_open=40 max_idle=20
+2026/11/16 07:40:24 mysql pool resized: max_open=20 max_idle=10
+2026/11/16 07:43:12 dynamodb: table=hw08-shopping-carts id_mode=random max_idle_conns=100
+2026/11/16 07:43:12 starting with DB_BACKEND=dynamodb DDB_CONSISTENT_READ=false
+2026/11/16 07:43:12 debug endpoints enabled
+2026/11/16 08:18:00 dynamodb: table=hw08-shopping-carts id_mode=counter max_idle_conns=100
+2026/11/16 08:18:00 starting with DB_BACKEND=dynamodb DDB_CONSISTENT_READ=false
+2026/11/16 08:18:00 debug endpoints enabled

@@ -1,0 +1,51 @@
+{
+  "MetricDataResults": [
+    {
+      "Id": "user_errors",
+      "Label": "UserErrors",
+      "Timestamps": [],
+      "Values": [],
+      "StatusCode": "Complete"
+    },
+    {
+      "Id": "system_errors_getitem",
+      "Label": "GetItem hw08-shopping-carts SystemErrors",
+      "Timestamps": [],
+      "Values": [],
+      "StatusCode": "Complete"
+    },
+    {
+      "Id": "system_errors_putitem",
+      "Label": "PutItem hw08-shopping-carts SystemErrors",
+      "Timestamps": [],
+      "Values": [],
+      "StatusCode": "Complete"
+    },
+    {
+      "Id": "system_errors_updateitem",
+      "Label": "UpdateItem hw08-shopping-carts SystemErrors",
+      "Timestamps": [],
+      "Values": [],
+      "StatusCode": "Complete"
+    },
+    {
+      "Id": "system_errors_query",
+      "Label": "Query hw08-shopping-carts SystemErrors",
+      "Timestamps": [],
+      "Values": [],
+      "StatusCode": "Complete"
+    },
+    {
+      "Id": "conditional_check_failed",
+      "Label": "hw08-shopping-carts ConditionalCheckFailedRequests",
+      "Timestamps": [],
+      "Values": [],
+      "StatusCode": "Complete"
+    }
+  ],
+  "Messages": [],
+  "_window": {
+    "start": "2026-11-16T07:40:18+00:00",
+    "end": "2026-11-16T08:25:12+00:00"
+  }
+}

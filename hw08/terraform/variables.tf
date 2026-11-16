@@ -31,7 +31,8 @@ variable "db_backend" {
 }
 
 # Partition key experiment: how DynamoDB cart ids are generated.
-# random (final design) or counter (single counter item, the first idea).
+# random (final design) or counter (single counter item, the design I had
+# rejected on paper and later built to measure).
 variable "id_mode" {
   type    = string
   default = "random"

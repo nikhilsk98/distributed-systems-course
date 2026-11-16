@@ -1,0 +1,1223 @@
+session start 2026-11-16T07:31:15Z
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # module.ecr.aws_ecr_lifecycle_policy.keep_latest will be created
+  + resource "aws_ecr_lifecycle_policy" "keep_latest" {
+      + id          = (known after apply)
+      + policy      = jsonencode(
+            {
+              + rules = [
+                  + {
+                      + action       = {
+                          + type = "expire"
+                        }
+                      + description  = "Keep only the most recent image"
+                      + rulePriority = 1
+                      + selection    = {
+                          + countNumber = 1
+                          + countType   = "imageCountMoreThan"
+                          + tagStatus   = "any"
+                        }
+                    },
+                ]
+            }
+        )
+      + region      = "us-east-1"
+      + registry_id = (known after apply)
+      + repository  = "hw08-cart-api"
+    }
+
+  # module.ecr.aws_ecr_repository.this will be created
+  + resource "aws_ecr_repository" "this" {
+      + arn                  = (known after apply)
+      + force_delete         = true
+      + id                   = (known after apply)
+      + image_tag_mutability = "MUTABLE"
+      + name                 = "hw08-cart-api"
+      + region               = "us-east-1"
+      + registry_id          = (known after apply)
+      + repository_url       = (known after apply)
+      + tags_all             = {
+          + "Project" = "cs6650-hw08"
+        }
+    }
+
+  # module.ecr_runner.aws_ecr_lifecycle_policy.keep_latest will be created
+  + resource "aws_ecr_lifecycle_policy" "keep_latest" {
+      + id          = (known after apply)
+      + policy      = jsonencode(
+            {
+              + rules = [
+                  + {
+                      + action       = {
+                          + type = "expire"
+                        }
+                      + description  = "Keep only the most recent image"
+                      + rulePriority = 1
+                      + selection    = {
+                          + countNumber = 1
+                          + countType   = "imageCountMoreThan"
+                          + tagStatus   = "any"
+                        }
+                    },
+                ]
+            }
+        )
+      + region      = "us-east-1"
+      + registry_id = (known after apply)
+      + repository  = "hw08-test-runner"
+    }
+
+  # module.ecr_runner.aws_ecr_repository.this will be created
+  + resource "aws_ecr_repository" "this" {
+      + arn                  = (known after apply)
+      + force_delete         = true
+      + id                   = (known after apply)
+      + image_tag_mutability = "MUTABLE"
+      + name                 = "hw08-test-runner"
+      + region               = "us-east-1"
+      + registry_id          = (known after apply)
+      + repository_url       = (known after apply)
+      + tags_all             = {
+          + "Project" = "cs6650-hw08"
+        }
+    }
+
+Plan: 4 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + ecr_repository_url        = (known after apply)
+  + ecr_runner_repository_url = (known after apply)
+module.ecr.aws_ecr_repository.this: Creating...
+module.ecr_runner.aws_ecr_repository.this: Creating...
+module.ecr.aws_ecr_repository.this: Creation complete after 0s [id=hw08-cart-api]
+module.ecr.aws_ecr_lifecycle_policy.keep_latest: Creating...
+module.ecr_runner.aws_ecr_repository.this: Creation complete after 0s [id=hw08-test-runner]
+module.ecr_runner.aws_ecr_lifecycle_policy.keep_latest: Creating...
+module.ecr.aws_ecr_lifecycle_policy.keep_latest: Creation complete after 0s [id=hw08-cart-api]
+module.ecr_runner.aws_ecr_lifecycle_policy.keep_latest: Creation complete after 0s [id=hw08-test-runner]
+╷
+│ Warning: Resource targeting is in effect
+│ 
+│ You are creating a plan with the -target option, which means that the
+│ result of this plan may not represent all of the changes requested by the
+│ current configuration.
+│ 
+│ The -target option is not for routine use, and is provided only for
+│ exceptional situations such as recovering from errors or mistakes, or when
+│ Terraform specifically suggests to use it as part of an error message.
+╵
+╷
+│ Warning: Applied changes may be incomplete
+│ 
+│ The plan was created with the -target option in effect, so some changes
+│ requested in the configuration may have been ignored and the output values
+│ may not be fully updated. Run the following command to verify that no other
+│ changes are pending:
+│     terraform plan
+│ 
+│ Note that the -target option is not suitable for routine use, and is
+│ provided only for exceptional situations such as recovering from errors or
+│ mistakes, or when Terraform specifically suggests to use it as part of an
+│ error message.
+╵
+
+Apply complete! Resources: 4 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+ecr_repository_url = "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-cart-api"
+ecr_runner_repository_url = "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner"
+Login Succeeded
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 435B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/alpine:3.22
+#2 ...
+
+#3 [internal] load metadata for docker.io/library/golang:1.26-alpine
+#3 DONE 0.2s
+
+#2 [internal] load metadata for docker.io/library/alpine:3.22
+#2 DONE 0.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 87B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 468B done
+#5 DONE 0.0s
+
+#6 [stage-1 1/5] FROM docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+#6 resolve docker.io/library/alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f done
+#6 DONE 0.0s
+
+#7 [build 1/6] FROM docker.io/library/golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab
+#7 resolve docker.io/library/golang:1.26-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab done
+#7 DONE 0.0s
+
+#8 [build 2/6] WORKDIR /src
+#8 DONE 0.0s
+
+#9 [build 3/6] COPY src/go.mod src/go.sum ./
+#9 DONE 0.0s
+
+#10 [build 4/6] RUN go mod download
+#10 DONE 3.3s
+
+#11 [build 5/6] COPY src/ .
+#11 DONE 0.0s
+
+#12 [build 6/6] RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /server .
+#12 DONE 34.2s
+
+#13 [stage-1 2/5] RUN apk add --no-cache ca-certificates && adduser -D -u 10001 app
+#13 CACHED
+
+#14 [stage-1 3/5] WORKDIR /app
+#14 CACHED
+
+#15 [stage-1 4/5] COPY --from=build /server ./server
+#15 DONE 0.0s
+
+#16 [stage-1 5/5] COPY db/mysql/schema.sql ./schema.sql
+#16 DONE 0.0s
+
+#17 exporting to image
+#17 exporting layers
+#17 exporting layers 0.6s done
+#17 exporting manifest sha256:c9d4314a845b7d9fccd7012afd11edf210ae85dd643e421b7dd53d2fbcd6c821 done
+#17 exporting config sha256:d0bf75a4288def8061e1d0a24aa366e66cba85ca4f42d260559921a7c4a63395 done
+#17 exporting attestation manifest sha256:b067cf8b13f54ce4d01a087b9df23a845d3f4ee6c58fd5e5d96f95794783d98f done
+#17 exporting manifest list sha256:4ed4edbdd74595c3b7f60e7fc524cbf384c199f72d1308354dd79a15ddf2bbf6 done
+#17 naming to 719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-cart-api:latest done
+#17 pushing layers
+#17 ...
+
+#18 [auth] sharing credentials for 719602427292.dkr.ecr.us-east-1.amazonaws.com
+#18 DONE 0.0s
+
+#17 exporting to image
+#17 pushing layers 2.3s done
+#17 pushing manifest for 719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-cart-api:latest@sha256:4ed4edbdd74595c3b7f60e7fc524cbf384c199f72d1308354dd79a15ddf2bbf6
+#17 pushing manifest for 719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-cart-api:latest@sha256:4ed4edbdd74595c3b7f60e7fc524cbf384c199f72d1308354dd79a15ddf2bbf6 0.8s done
+#17 DONE 3.7s
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.runner
+#1 transferring dockerfile: 270B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-alpine
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 87B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 39.05kB done
+#4 DONE 0.0s
+
+#5 [1/3] FROM docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89
+#5 resolve docker.io/library/python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 done
+#5 DONE 0.0s
+
+#6 [2/3] WORKDIR /tests
+#6 CACHED
+
+#7 [3/3] COPY tests/*.py ./
+#7 DONE 0.0s
+
+#8 exporting to image
+#8 exporting layers 0.0s done
+#8 exporting manifest sha256:b9ca02ba8c2c0492ce44655d279ef0e70b82498f97ef4d1d5895806712965541 done
+#8 exporting config sha256:c1279b766dbcfd6c440e64df79140e90376344f387a268fd57741a3f7d4fe3f1 done
+#8 exporting attestation manifest sha256:ed1501eb7bcb9d18460232554d7b511fa2853670a9944bf73ae325c9f79e8058 done
+#8 exporting manifest list sha256:1c9c75cf65ef604e0bd62219602cef051e86c3bf747f6ff77f38c7e36e899310 done
+#8 naming to 719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner:latest
+#8 naming to 719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner:latest done
+#8 pushing layers
+#8 ...
+
+#9 [auth] sharing credentials for 719602427292.dkr.ecr.us-east-1.amazonaws.com
+#9 DONE 0.0s
+
+#8 exporting to image
+#8 pushing layers 3.7s done
+#8 pushing manifest for 719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner:latest@sha256:1c9c75cf65ef604e0bd62219602cef051e86c3bf747f6ff77f38c7e36e899310
+#8 pushing manifest for 719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner:latest@sha256:1c9c75cf65ef604e0bd62219602cef051e86c3bf747f6ff77f38c7e36e899310 0.9s done
+#8 DONE 4.7s
+pushed 719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-cart-api:latest and 719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner:latest
+data.aws_iam_role.lab_role: Reading...
+module.network.data.aws_vpc.default: Reading...
+module.ecr.aws_ecr_repository.this: Refreshing state... [id=hw08-cart-api]
+module.ecr_runner.aws_ecr_repository.this: Refreshing state... [id=hw08-test-runner]
+module.ecr.aws_ecr_lifecycle_policy.keep_latest: Refreshing state... [id=hw08-cart-api]
+module.ecr_runner.aws_ecr_lifecycle_policy.keep_latest: Refreshing state... [id=hw08-test-runner]
+data.aws_iam_role.lab_role: Read complete after 0s [id=LabRole]
+module.network.data.aws_vpc.default: Read complete after 1s [id=vpc-052e197e9843167ea]
+module.network.data.aws_subnets.public: Reading...
+module.network.data.aws_route_table.main: Reading...
+module.network.data.aws_subnets.public: Read complete after 0s [id=us-east-1]
+module.network.data.aws_route_table.main: Read complete after 0s [id=rtb-04c984e80a1d2ce25]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+ <= read (data resources)
+
+Terraform will perform the following actions:
+
+  # data.aws_iam_policy_document.cart_api_execution_ssm will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "cart_api_execution_ssm" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "ssm:GetParameters",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+        }
+      + statement {
+          + actions   = [
+              + "kms:Decrypt",
+            ]
+          + resources = [
+              + "arn:aws:kms:us-east-1:*:alias/aws/ssm",
+            ]
+        }
+    }
+
+  # data.aws_iam_policy_document.cart_api_task will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "cart_api_task" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "dynamodb:GetItem",
+              + "dynamodb:PutItem",
+              + "dynamodb:UpdateItem",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "CartTableItemAccess"
+        }
+      + statement {
+          + actions   = [
+              + "dynamodb:Query",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "CustomerHistoryQuery"
+        }
+      + statement {
+          + actions   = [
+              + "dynamodb:DescribeTable",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+          + sid       = "CartTableHealthCheck"
+        }
+    }
+
+  # module.dynamodb.aws_dynamodb_table.carts will be created
+  + resource "aws_dynamodb_table" "carts" {
+      + arn              = (known after apply)
+      + billing_mode     = "PAY_PER_REQUEST"
+      + hash_key         = "shopping_cart_id"
+      + id               = (known after apply)
+      + name             = "hw08-shopping-carts"
+      + read_capacity    = (known after apply)
+      + region           = "us-east-1"
+      + stream_arn       = (known after apply)
+      + stream_label     = (known after apply)
+      + stream_view_type = (known after apply)
+      + tags_all         = {
+          + "Project" = "cs6650-hw08"
+        }
+      + write_capacity   = (known after apply)
+
+      + attribute {
+          + name = "created_at"
+          + type = "S"
+        }
+      + attribute {
+          + name = "customer_id"
+          + type = "N"
+        }
+      + attribute {
+          + name = "shopping_cart_id"
+          + type = "N"
+        }
+
+      + global_secondary_index {
+          + hash_key           = (known after apply)
+          + name               = "customer_created_idx"
+          + non_key_attributes = []
+          + projection_type    = "KEYS_ONLY"
+          + read_capacity      = (known after apply)
+          + write_capacity     = (known after apply)
+            # (1 unchanged attribute hidden)
+
+          + key_schema {
+              + attribute_name = "customer_id"
+              + key_type       = "HASH"
+            }
+          + key_schema {
+              + attribute_name = "created_at"
+              + key_type       = "RANGE"
+            }
+
+          + warm_throughput (known after apply)
+        }
+
+      + global_table_witness (known after apply)
+
+      + point_in_time_recovery {
+          + enabled                 = false
+          + recovery_period_in_days = (known after apply)
+        }
+
+      + server_side_encryption (known after apply)
+
+      + ttl {
+          + attribute_name = "expires_at"
+          + enabled        = true
+        }
+
+      + warm_throughput (known after apply)
+    }
+
+  # module.ecs.aws_ecs_cluster.this will be created
+  + resource "aws_ecs_cluster" "this" {
+      + arn      = (known after apply)
+      + id       = (known after apply)
+      + name     = "hw08-carts-cluster"
+      + region   = "us-east-1"
+      + tags_all = {
+          + "Project" = "cs6650-hw08"
+        }
+
+      + setting {
+          + name  = "containerInsights"
+          + value = "disabled"
+        }
+    }
+
+  # module.ecs.aws_ecs_service.api will be created
+  + resource "aws_ecs_service" "api" {
+      + arn                                = (known after apply)
+      + availability_zone_rebalancing      = (known after apply)
+      + cluster                            = (known after apply)
+      + deployment_maximum_percent         = 100
+      + deployment_minimum_healthy_percent = 0
+      + desired_count                      = 1
+      + enable_ecs_managed_tags            = false
+      + enable_execute_command             = false
+      + iam_role                           = (known after apply)
+      + id                                 = (known after apply)
+      + launch_type                        = "FARGATE"
+      + name                               = "hw08-carts"
+      + platform_version                   = (known after apply)
+      + region                             = "us-east-1"
+      + scheduling_strategy                = "REPLICA"
+      + tags_all                           = {
+          + "Project" = "cs6650-hw08"
+        }
+      + task_definition                    = (known after apply)
+      + triggers                           = (known after apply)
+      + wait_for_steady_state              = false
+
+      + deployment_configuration (known after apply)
+
+      + network_configuration {
+          + assign_public_ip = true
+          + security_groups  = (known after apply)
+          + subnets          = [
+              + "subnet-010d549a0cc15cbef",
+              + "subnet-0908d914c0d31944b",
+            ]
+        }
+    }
+
+  # module.ecs.aws_ecs_task_definition.api will be created
+  + resource "aws_ecs_task_definition" "api" {
+      + arn                      = (known after apply)
+      + arn_without_revision     = (known after apply)
+      + container_definitions    = (known after apply)
+      + cpu                      = "256"
+      + enable_fault_injection   = (known after apply)
+      + execution_role_arn       = "arn:aws:iam::719602427292:role/LabRole"
+      + family                   = "hw08-carts-task"
+      + id                       = (known after apply)
+      + memory                   = "512"
+      + network_mode             = "awsvpc"
+      + region                   = "us-east-1"
+      + requires_compatibilities = [
+          + "FARGATE",
+        ]
+      + revision                 = (known after apply)
+      + skip_destroy             = false
+      + tags_all                 = {
+          + "Project" = "cs6650-hw08"
+        }
+      + task_role_arn            = "arn:aws:iam::719602427292:role/LabRole"
+      + track_latest             = false
+    }
+
+  # module.ecs.aws_ecs_task_definition.runner will be created
+  + resource "aws_ecs_task_definition" "runner" {
+      + arn                      = (known after apply)
+      + arn_without_revision     = (known after apply)
+      + container_definitions    = jsonencode(
+            [
+              + {
+                  + essential        = true
+                  + image            = "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner:latest"
+                  + logConfiguration = {
+                      + logDriver = "awslogs"
+                      + options   = {
+                          + awslogs-group         = "/ecs/hw08-carts"
+                          + awslogs-region        = "us-east-1"
+                          + awslogs-stream-prefix = "runner"
+                        }
+                    }
+                  + name             = "runner"
+                },
+            ]
+        )
+      + cpu                      = "1024"
+      + enable_fault_injection   = (known after apply)
+      + execution_role_arn       = "arn:aws:iam::719602427292:role/LabRole"
+      + family                   = "hw08-carts-runner"
+      + id                       = (known after apply)
+      + memory                   = "2048"
+      + network_mode             = "awsvpc"
+      + region                   = "us-east-1"
+      + requires_compatibilities = [
+          + "FARGATE",
+        ]
+      + revision                 = (known after apply)
+      + skip_destroy             = false
+      + tags_all                 = {
+          + "Project" = "cs6650-hw08"
+        }
+      + task_role_arn            = "arn:aws:iam::719602427292:role/LabRole"
+      + track_latest             = false
+    }
+
+  # module.logging.aws_cloudwatch_log_group.this will be created
+  + resource "aws_cloudwatch_log_group" "this" {
+      + arn                         = (known after apply)
+      + deletion_protection_enabled = (known after apply)
+      + id                          = (known after apply)
+      + log_group_class             = (known after apply)
+      + name                        = "/ecs/hw08-carts"
+      + name_prefix                 = (known after apply)
+      + region                      = "us-east-1"
+      + retention_in_days           = 1
+      + skip_destroy                = false
+      + tags_all                    = {
+          + "Project" = "cs6650-hw08"
+        }
+    }
+
+  # module.network.aws_route_table.private will be created
+  + resource "aws_route_table" "private" {
+      + arn              = (known after apply)
+      + id               = (known after apply)
+      + owner_id         = (known after apply)
+      + propagating_vgws = (known after apply)
+      + region           = "us-east-1"
+      + route            = (known after apply)
+      + tags             = {
+          + "Name" = "hw08-private"
+        }
+      + tags_all         = {
+          + "Name"    = "hw08-private"
+          + "Project" = "cs6650-hw08"
+        }
+      + vpc_id           = "vpc-052e197e9843167ea"
+    }
+
+  # module.network.aws_route_table_association.private[0] will be created
+  + resource "aws_route_table_association" "private" {
+      + id             = (known after apply)
+      + region         = "us-east-1"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.network.aws_route_table_association.private[1] will be created
+  + resource "aws_route_table_association" "private" {
+      + id             = (known after apply)
+      + region         = "us-east-1"
+      + route_table_id = (known after apply)
+      + subnet_id      = (known after apply)
+    }
+
+  # module.network.aws_security_group.ecs will be created
+  + resource "aws_security_group" "ecs" {
+      + arn                    = (known after apply)
+      + description            = "Cart API tasks"
+      + egress                 = [
+          + {
+              + cidr_blocks      = [
+                  + "0.0.0.0/0",
+                ]
+              + description      = "ECR, CloudWatch Logs, SSM, DynamoDB, RDS"
+              + from_port        = 0
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "-1"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 0
+            },
+        ]
+      + id                     = (known after apply)
+      + ingress                = [
+          + {
+              + cidr_blocks      = [
+                  + "<my-ip>/32",
+                ]
+              + description      = "API from my laptop"
+              + from_port        = 8080
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = []
+              + self             = false
+              + to_port          = 8080
+            },
+          + {
+              + cidr_blocks      = []
+              + description      = "API from the test runner task"
+              + from_port        = 8080
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = []
+              + self             = true
+              + to_port          = 8080
+            },
+        ]
+      + name                   = "hw08-ecs-sg"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "us-east-1"
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Project" = "cs6650-hw08"
+        }
+      + vpc_id                 = "vpc-052e197e9843167ea"
+    }
+
+  # module.network.aws_subnet.private[0] will be created
+  + resource "aws_subnet" "private" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "us-east-1a"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "172.31.96.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "us-east-1"
+      + tags                                           = {
+          + "Name" = "hw08-private-us-east-1a"
+        }
+      + tags_all                                       = {
+          + "Name"    = "hw08-private-us-east-1a"
+          + "Project" = "cs6650-hw08"
+        }
+      + vpc_id                                         = "vpc-052e197e9843167ea"
+    }
+
+  # module.network.aws_subnet.private[1] will be created
+  + resource "aws_subnet" "private" {
+      + arn                                            = (known after apply)
+      + assign_ipv6_address_on_creation                = false
+      + availability_zone                              = "us-east-1b"
+      + availability_zone_id                           = (known after apply)
+      + cidr_block                                     = "172.31.97.0/24"
+      + enable_dns64                                   = false
+      + enable_resource_name_dns_a_record_on_launch    = false
+      + enable_resource_name_dns_aaaa_record_on_launch = false
+      + id                                             = (known after apply)
+      + ipv6_cidr_block                                = (known after apply)
+      + ipv6_cidr_block_association_id                 = (known after apply)
+      + ipv6_native                                    = false
+      + map_public_ip_on_launch                        = false
+      + owner_id                                       = (known after apply)
+      + private_dns_hostname_type_on_launch            = (known after apply)
+      + region                                         = "us-east-1"
+      + tags                                           = {
+          + "Name" = "hw08-private-us-east-1b"
+        }
+      + tags_all                                       = {
+          + "Name"    = "hw08-private-us-east-1b"
+          + "Project" = "cs6650-hw08"
+        }
+      + vpc_id                                         = "vpc-052e197e9843167ea"
+    }
+
+  # module.network.aws_vpc_endpoint.dynamodb will be created
+  + resource "aws_vpc_endpoint" "dynamodb" {
+      + arn                   = (known after apply)
+      + cidr_blocks           = (known after apply)
+      + dns_entry             = (known after apply)
+      + id                    = (known after apply)
+      + ip_address_type       = (known after apply)
+      + network_interface_ids = (known after apply)
+      + owner_id              = (known after apply)
+      + policy                = (known after apply)
+      + prefix_list_id        = (known after apply)
+      + private_dns_enabled   = (known after apply)
+      + region                = "us-east-1"
+      + requester_managed     = (known after apply)
+      + route_table_ids       = [
+          + "rtb-04c984e80a1d2ce25",
+        ]
+      + security_group_ids    = (known after apply)
+      + service_name          = "com.amazonaws.us-east-1.dynamodb"
+      + service_region        = (known after apply)
+      + state                 = (known after apply)
+      + subnet_ids            = (known after apply)
+      + tags                  = {
+          + "Name" = "hw08-dynamodb"
+        }
+      + tags_all              = {
+          + "Name"    = "hw08-dynamodb"
+          + "Project" = "cs6650-hw08"
+        }
+      + vpc_endpoint_type     = "Gateway"
+      + vpc_id                = "vpc-052e197e9843167ea"
+
+      + dns_options (known after apply)
+
+      + subnet_configuration (known after apply)
+    }
+
+  # module.rds.aws_db_instance.this will be created
+  + resource "aws_db_instance" "this" {
+      + address                               = (known after apply)
+      + allocated_storage                     = 20
+      + apply_immediately                     = true
+      + arn                                   = (known after apply)
+      + auto_minor_version_upgrade            = true
+      + availability_zone                     = (known after apply)
+      + backup_retention_period               = 0
+      + backup_target                         = (known after apply)
+      + backup_window                         = (known after apply)
+      + ca_cert_identifier                    = (known after apply)
+      + character_set_name                    = (known after apply)
+      + copy_tags_to_snapshot                 = false
+      + database_insights_mode                = (known after apply)
+      + db_name                               = "carts"
+      + db_subnet_group_name                  = "hw08-db-subnets"
+      + dedicated_log_volume                  = false
+      + delete_automated_backups              = true
+      + deletion_protection                   = false
+      + domain_fqdn                           = (known after apply)
+      + endpoint                              = (known after apply)
+      + engine                                = "mysql"
+      + engine_lifecycle_support              = (known after apply)
+      + engine_version                        = "8.0"
+      + engine_version_actual                 = (known after apply)
+      + hosted_zone_id                        = (known after apply)
+      + id                                    = (known after apply)
+      + identifier                            = "hw08-mysql"
+      + identifier_prefix                     = (known after apply)
+      + instance_class                        = "db.t3.micro"
+      + iops                                  = (known after apply)
+      + kms_key_id                            = (known after apply)
+      + latest_restorable_time                = (known after apply)
+      + license_model                         = (known after apply)
+      + listener_endpoint                     = (known after apply)
+      + maintenance_window                    = (known after apply)
+      + master_user_secret                    = (known after apply)
+      + master_user_secret_kms_key_id         = (known after apply)
+      + max_allocated_storage                 = 0
+      + monitoring_interval                   = 0
+      + monitoring_role_arn                   = (known after apply)
+      + multi_az                              = false
+      + multi_tenant                          = (known after apply)
+      + nchar_character_set_name              = (known after apply)
+      + network_type                          = (known after apply)
+      + option_group_name                     = (known after apply)
+      + parameter_group_name                  = (known after apply)
+      + password                              = (sensitive value)
+      + password_wo                           = (write-only attribute)
+      + performance_insights_enabled          = false
+      + performance_insights_kms_key_id       = (known after apply)
+      + performance_insights_retention_period = (known after apply)
+      + port                                  = 3306
+      + publicly_accessible                   = false
+      + region                                = "us-east-1"
+      + replica_mode                          = (known after apply)
+      + replicas                              = (known after apply)
+      + resource_id                           = (known after apply)
+      + skip_final_snapshot                   = true
+      + snapshot_identifier                   = (known after apply)
+      + status                                = (known after apply)
+      + storage_encrypted                     = true
+      + storage_throughput                    = (known after apply)
+      + storage_type                          = "gp3"
+      + tags_all                              = {
+          + "Project" = "cs6650-hw08"
+        }
+      + timezone                              = (known after apply)
+      + upgrade_rollout_order                 = (known after apply)
+      + username                              = "cartadmin"
+      + vpc_security_group_ids                = (known after apply)
+    }
+
+  # module.rds.aws_db_subnet_group.this will be created
+  + resource "aws_db_subnet_group" "this" {
+      + arn                     = (known after apply)
+      + description             = "Managed by Terraform"
+      + id                      = (known after apply)
+      + name                    = "hw08-db-subnets"
+      + name_prefix             = (known after apply)
+      + region                  = "us-east-1"
+      + subnet_ids              = (known after apply)
+      + supported_network_types = (known after apply)
+      + tags_all                = {
+          + "Project" = "cs6650-hw08"
+        }
+      + vpc_id                  = (known after apply)
+    }
+
+  # module.rds.aws_security_group.db will be created
+  + resource "aws_security_group" "db" {
+      + arn                    = (known after apply)
+      + description            = "MySQL from ECS tasks only"
+      + egress                 = (known after apply)
+      + id                     = (known after apply)
+      + ingress                = [
+          + {
+              + cidr_blocks      = []
+              + description      = "MySQL from cart API tasks"
+              + from_port        = 3306
+              + ipv6_cidr_blocks = []
+              + prefix_list_ids  = []
+              + protocol         = "tcp"
+              + security_groups  = (known after apply)
+              + self             = false
+              + to_port          = 3306
+            },
+        ]
+      + name                   = "hw08-rds-sg"
+      + name_prefix            = (known after apply)
+      + owner_id               = (known after apply)
+      + region                 = "us-east-1"
+      + revoke_rules_on_delete = false
+      + tags_all               = {
+          + "Project" = "cs6650-hw08"
+        }
+      + vpc_id                 = "vpc-052e197e9843167ea"
+    }
+
+  # module.rds.aws_ssm_parameter.db_password will be created
+  + resource "aws_ssm_parameter" "db_password" {
+      + arn            = (known after apply)
+      + data_type      = (known after apply)
+      + has_value_wo   = (known after apply)
+      + id             = (known after apply)
+      + insecure_value = (known after apply)
+      + key_id         = (known after apply)
+      + name           = "/hw08/db/password"
+      + region         = "us-east-1"
+      + tags_all       = {
+          + "Project" = "cs6650-hw08"
+        }
+      + tier           = "Standard"
+      + type           = "SecureString"
+      + value          = (sensitive value)
+      + value_wo       = (write-only attribute)
+      + version        = (known after apply)
+    }
+
+  # module.rds.random_password.db will be created
+  + resource "random_password" "db" {
+      + bcrypt_hash = (sensitive value)
+      + id          = (known after apply)
+      + length      = 24
+      + lower       = true
+      + min_lower   = 0
+      + min_numeric = 0
+      + min_special = 0
+      + min_upper   = 0
+      + number      = true
+      + numeric     = true
+      + result      = (sensitive value)
+      + special     = false
+      + upper       = true
+    }
+
+Plan: 18 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + db_backend                       = "mysql"
+  + dynamodb_table_name              = "hw08-shopping-carts"
+  + ecs_cluster_name                 = "hw08-carts-cluster"
+  + ecs_security_group_id            = (known after apply)
+  + ecs_service_name                 = "hw08-carts"
+  + id_mode                          = "random"
+  + least_privilege_task_policy_json = (known after apply)
+  + log_group_name                   = "/ecs/hw08-carts"
+  + public_subnet_ids                = [
+      + "subnet-0908d914c0d31944b",
+      + "subnet-010d549a0cc15cbef",
+    ]
+  + rds_endpoint                     = (known after apply)
+  + rds_identifier                   = "hw08-mysql"
+  + runner_task_family               = "hw08-carts-runner"
+module.rds.random_password.db: Creating...
+module.rds.random_password.db: Creation complete after 0s [id=none]
+module.network.aws_subnet.private[1]: Creating...
+module.logging.aws_cloudwatch_log_group.this: Creating...
+module.ecs.aws_ecs_cluster.this: Creating...
+module.rds.aws_ssm_parameter.db_password: Creating...
+module.network.aws_route_table.private: Creating...
+module.network.aws_subnet.private[0]: Creating...
+module.network.aws_vpc_endpoint.dynamodb: Creating...
+module.network.aws_security_group.ecs: Creating...
+module.dynamodb.aws_dynamodb_table.carts: Creating...
+module.logging.aws_cloudwatch_log_group.this: Creation complete after 1s [id=/ecs/hw08-carts]
+module.ecs.aws_ecs_task_definition.runner: Creating...
+module.rds.aws_ssm_parameter.db_password: Creation complete after 1s [id=/hw08/db/password]
+data.aws_iam_policy_document.cart_api_execution_ssm: Reading...
+data.aws_iam_policy_document.cart_api_execution_ssm: Read complete after 0s [id=4066976041]
+module.ecs.aws_ecs_task_definition.runner: Creation complete after 0s [id=hw08-carts-runner]
+module.network.aws_route_table.private: Creation complete after 1s [id=rtb-0e3eacb1a7244a3dd]
+module.network.aws_subnet.private[1]: Creation complete after 1s [id=subnet-0db2ca460918f8920]
+module.network.aws_subnet.private[0]: Creation complete after 1s [id=subnet-014cdcf597143ef89]
+module.network.aws_route_table_association.private[0]: Creating...
+module.network.aws_route_table_association.private[1]: Creating...
+module.rds.aws_db_subnet_group.this: Creating...
+module.network.aws_route_table_association.private[0]: Creation complete after 1s [id=rtbassoc-0b2929978b1c12948]
+module.network.aws_route_table_association.private[1]: Creation complete after 1s [id=rtbassoc-088219d9c6199b786]
+module.rds.aws_db_subnet_group.this: Creation complete after 2s [id=hw08-db-subnets]
+module.network.aws_security_group.ecs: Creation complete after 3s [id=sg-02e310eb16da77167]
+module.rds.aws_security_group.db: Creating...
+module.rds.aws_security_group.db: Creation complete after 2s [id=sg-022e0f860e2287923]
+module.rds.aws_db_instance.this: Creating...
+module.network.aws_vpc_endpoint.dynamodb: Creation complete after 7s [id=vpce-0efa3f41d1f378041]
+module.ecs.aws_ecs_cluster.this: Still creating... [00m10s elapsed]
+module.dynamodb.aws_dynamodb_table.carts: Still creating... [00m10s elapsed]
+module.ecs.aws_ecs_cluster.this: Creation complete after 11s [id=arn:aws:ecs:us-east-1:719602427292:cluster/hw08-carts-cluster]
+module.rds.aws_db_instance.this: Still creating... [00m10s elapsed]
+module.dynamodb.aws_dynamodb_table.carts: Still creating... [00m20s elapsed]
+module.rds.aws_db_instance.this: Still creating... [00m20s elapsed]
+module.dynamodb.aws_dynamodb_table.carts: Creation complete after 29s [id=hw08-shopping-carts]
+data.aws_iam_policy_document.cart_api_task: Reading...
+data.aws_iam_policy_document.cart_api_task: Read complete after 0s [id=3642543817]
+module.rds.aws_db_instance.this: Still creating... [00m30s elapsed]
+module.rds.aws_db_instance.this: Still creating... [00m40s elapsed]
+module.rds.aws_db_instance.this: Still creating... [00m50s elapsed]
+module.rds.aws_db_instance.this: Still creating... [01m00s elapsed]
+module.rds.aws_db_instance.this: Still creating... [01m10s elapsed]
+module.rds.aws_db_instance.this: Still creating... [01m20s elapsed]
+module.rds.aws_db_instance.this: Still creating... [01m30s elapsed]
+module.rds.aws_db_instance.this: Still creating... [01m40s elapsed]
+module.rds.aws_db_instance.this: Still creating... [01m50s elapsed]
+module.rds.aws_db_instance.this: Still creating... [02m00s elapsed]
+module.rds.aws_db_instance.this: Still creating... [02m10s elapsed]
+module.rds.aws_db_instance.this: Still creating... [02m20s elapsed]
+module.rds.aws_db_instance.this: Still creating... [02m30s elapsed]
+module.rds.aws_db_instance.this: Still creating... [02m40s elapsed]
+module.rds.aws_db_instance.this: Still creating... [02m50s elapsed]
+module.rds.aws_db_instance.this: Still creating... [03m00s elapsed]
+module.rds.aws_db_instance.this: Still creating... [03m10s elapsed]
+module.rds.aws_db_instance.this: Still creating... [03m20s elapsed]
+module.rds.aws_db_instance.this: Still creating... [03m30s elapsed]
+module.rds.aws_db_instance.this: Still creating... [03m40s elapsed]
+module.rds.aws_db_instance.this: Still creating... [03m50s elapsed]
+module.rds.aws_db_instance.this: Still creating... [04m00s elapsed]
+module.rds.aws_db_instance.this: Still creating... [04m10s elapsed]
+module.rds.aws_db_instance.this: Still creating... [04m20s elapsed]
+module.rds.aws_db_instance.this: Still creating... [04m30s elapsed]
+module.rds.aws_db_instance.this: Still creating... [04m40s elapsed]
+module.rds.aws_db_instance.this: Still creating... [04m50s elapsed]
+module.rds.aws_db_instance.this: Still creating... [05m00s elapsed]
+module.rds.aws_db_instance.this: Creation complete after 5m6s [id=db-NJOWUI27YOG3BJDQPWRXEJPJDQ]
+module.ecs.aws_ecs_task_definition.api: Creating...
+module.ecs.aws_ecs_task_definition.api: Creation complete after 1s [id=hw08-carts-task]
+module.ecs.aws_ecs_service.api: Creating...
+module.ecs.aws_ecs_service.api: Creation complete after 1s [id=arn:aws:ecs:us-east-1:719602427292:service/hw08-carts-cluster/hw08-carts]
+
+Apply complete! Resources: 18 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+db_backend = "mysql"
+dynamodb_table_name = "hw08-shopping-carts"
+ecr_repository_url = "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-cart-api"
+ecr_runner_repository_url = "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner"
+ecs_cluster_name = "hw08-carts-cluster"
+ecs_security_group_id = "sg-02e310eb16da77167"
+ecs_service_name = "hw08-carts"
+id_mode = "random"
+least_privilege_task_policy_json = <<EOT
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CartTableItemAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:UpdateItem",
+        "dynamodb:PutItem",
+        "dynamodb:GetItem"
+      ],
+      "Resource": "arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts"
+    },
+    {
+      "Sid": "CustomerHistoryQuery",
+      "Effect": "Allow",
+      "Action": "dynamodb:Query",
+      "Resource": "arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts/index/customer_created_idx"
+    },
+    {
+      "Sid": "CartTableHealthCheck",
+      "Effect": "Allow",
+      "Action": "dynamodb:DescribeTable",
+      "Resource": "arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts"
+    }
+  ]
+}
+EOT
+log_group_name = "/ecs/hw08-carts"
+public_subnet_ids = tolist([
+  "subnet-0908d914c0d31944b",
+  "subnet-010d549a0cc15cbef",
+])
+rds_endpoint = "hw08-mysql.ctnuaei1kh9m.us-east-1.rds.amazonaws.com:3306"
+rds_identifier = "hw08-mysql"
+runner_task_family = "hw08-carts-runner"
+apply done 2026-11-16T07:37:23Z
+healthy: backend=mysql private=172.31.37.242 public=3.81.111.233
+runner task 29e59896bd074f69a441b168e17d61ef started for ext-mysql-ramp/ext-mysql-ramp against 172.31.37.242
+  warmup: c=10 668.9 ops/s errors=0 create:p50=6.49 p99=10.24 add:p50=8.819 p99=57.788 get_1:p50=3.561 p99=9.358 get_50:p50=2.593 p99=35.663
+  c10: c=10 671.0 ops/s errors=0 create:p50=4.69 p99=55.672 add:p50=8.415 p99=61.033 get_1:p50=2.472 p99=52.537 get_50:p50=2.646 p99=53.781
+  c25: c=25 717.3 ops/s errors=0 create:p50=8.323 p99=83.366 add:p50=12.662 p99=92.386 get_1:p50=3.883 p99=79.812 get_50:p50=4.124 p99=78.51
+  c50: c=50 824.1 ops/s errors=0 create:p50=15.77 p99=108.903 add:p50=80.143 p99=177.403 get_1:p50=11.909 p99=173.959 get_50:p50=11.029 p99=110.385
+  c100: c=100 815.9 ops/s errors=0 create:p50=43.464 p99=353.12 add:p50=97.984 p99=410.044 get_1:p50=90.213 p99=392.113 get_50:p50=78.005 p99=289.459
+  c100_pool10: c=100 674.2 ops/s errors=0 create:p50=86.315 p99=395.122 add:p50=101.676 p99=635.018 get_1:p50=93.359 p99=476.637 get_50:p50=74.174 p99=507.456
+  c100_pool40: c=100 897.5 ops/s errors=0 create:p50=86.585 p99=216.502 add:p50=100.294 p99=285.717 get_1:p50=87.111 p99=187.976 get_50:p50=15.835 p99=192.493
+wrote results/aws_extra/ramp_mysql.json
+runner task 13381602e964416fa0e6e6c2f68759ac started for ext-mysql-history/ext-mysql-history against 172.31.37.242
+  {"latency_ms": {"history_1_carts": {"count": 200, "mean": 1.701, "p50": 1.686, "p95": 1.832, "p99": 2.003, "max": 2.435, "min": 1.573}, "history_10_carts": {"count": 200, "mean": 1.722, "p50": 1.691, "p95": 1.864, "p99": 2.044, "max": 3.371, "min": 1.565}, "history_50_carts": {"count": 200, "mean": 1.828, "p50": 1.815, "p95": 1.961, "p99": 2.05, "max": 2.106, "min": 1.705}, "get_cart_baseline": {"count": 200, "mean": 1.717, "p50": 1.703, "p95": 1.857, "p99": 1.982, "max": 2.495, "min": 1.564}}, "returned": {"history_1_carts": 1, "history_10_carts": 10, "history_50_carts": 50}, "order_ok": {"history_1_carts": true, "history_10_carts": true, "history_50_carts": true}, "read_after_create": {"attempts": 300, "missing_on_first_list": 0, "missing_rate": 0.0, "extra_polls": null, "time_until_visible_ms": null}}
+wrote results/aws_extra/history_mysql.json
+module.rds.random_password.db: Refreshing state... [id=none]
+data.aws_iam_role.lab_role: Reading...
+module.logging.aws_cloudwatch_log_group.this: Refreshing state... [id=/ecs/hw08-carts]
+module.ecs.aws_ecs_cluster.this: Refreshing state... [id=arn:aws:ecs:us-east-1:719602427292:cluster/hw08-carts-cluster]
+module.ecr.aws_ecr_repository.this: Refreshing state... [id=hw08-cart-api]
+module.rds.aws_ssm_parameter.db_password: Refreshing state... [id=/hw08/db/password]
+module.ecr_runner.aws_ecr_repository.this: Refreshing state... [id=hw08-test-runner]
+module.network.data.aws_vpc.default: Reading...
+module.dynamodb.aws_dynamodb_table.carts: Refreshing state... [id=hw08-shopping-carts]
+data.aws_iam_role.lab_role: Read complete after 0s [id=LabRole]
+module.ecr.aws_ecr_lifecycle_policy.keep_latest: Refreshing state... [id=hw08-cart-api]
+module.ecr_runner.aws_ecr_lifecycle_policy.keep_latest: Refreshing state... [id=hw08-test-runner]
+module.ecs.aws_ecs_task_definition.runner: Refreshing state... [id=hw08-carts-runner]
+data.aws_iam_policy_document.cart_api_execution_ssm: Reading...
+data.aws_iam_policy_document.cart_api_execution_ssm: Read complete after 0s [id=4066976041]
+data.aws_iam_policy_document.cart_api_task: Reading...
+data.aws_iam_policy_document.cart_api_task: Read complete after 0s [id=3642543817]
+module.network.data.aws_vpc.default: Read complete after 1s [id=vpc-052e197e9843167ea]
+module.network.aws_route_table.private: Refreshing state... [id=rtb-0e3eacb1a7244a3dd]
+module.network.data.aws_route_table.main: Reading...
+module.network.data.aws_subnets.public: Reading...
+module.network.aws_subnet.private[1]: Refreshing state... [id=subnet-0db2ca460918f8920]
+module.network.aws_subnet.private[0]: Refreshing state... [id=subnet-014cdcf597143ef89]
+module.network.aws_security_group.ecs: Refreshing state... [id=sg-02e310eb16da77167]
+module.network.data.aws_route_table.main: Read complete after 0s [id=rtb-04c984e80a1d2ce25]
+module.network.aws_vpc_endpoint.dynamodb: Refreshing state... [id=vpce-0efa3f41d1f378041]
+module.rds.aws_security_group.db: Refreshing state... [id=sg-022e0f860e2287923]
+module.network.data.aws_subnets.public: Read complete after 0s [id=us-east-1]
+module.network.aws_route_table_association.private[1]: Refreshing state... [id=rtbassoc-088219d9c6199b786]
+module.network.aws_route_table_association.private[0]: Refreshing state... [id=rtbassoc-0b2929978b1c12948]
+module.rds.aws_db_subnet_group.this: Refreshing state... [id=hw08-db-subnets]
+module.rds.aws_db_instance.this: Refreshing state... [id=db-NJOWUI27YOG3BJDQPWRXEJPJDQ]
+module.ecs.aws_ecs_task_definition.api: Refreshing state... [id=hw08-carts-task]
+module.ecs.aws_ecs_service.api: Refreshing state... [id=arn:aws:ecs:us-east-1:719602427292:service/hw08-carts-cluster/hw08-carts]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+-/+ destroy and then create replacement
+
+Terraform will perform the following actions:
+
+  # module.ecs.aws_ecs_service.api will be updated in-place
+  ~ resource "aws_ecs_service" "api" {
+        id                                 = "arn:aws:ecs:us-east-1:719602427292:service/hw08-carts-cluster/hw08-carts"
+        name                               = "hw08-carts"
+        tags                               = {}
+      ~ task_definition                    = "arn:aws:ecs:us-east-1:719602427292:task-definition/hw08-carts-task:4" -> (known after apply)
+        # (18 unchanged attributes hidden)
+
+        # (4 unchanged blocks hidden)
+    }
+
+  # module.ecs.aws_ecs_task_definition.api must be replaced
+-/+ resource "aws_ecs_task_definition" "api" {
+      ~ arn                      = "arn:aws:ecs:us-east-1:719602427292:task-definition/hw08-carts-task:4" -> (known after apply)
+      ~ arn_without_revision     = "arn:aws:ecs:us-east-1:719602427292:task-definition/hw08-carts-task" -> (known after apply)
+      ~ container_definitions    = jsonencode(
+          ~ [
+              ~ {
+                  ~ environment      = [
+                        {
+                            name  = "AWS_REGION"
+                            value = "us-east-1"
+                        },
+                      ~ {
+                            name  = "DB_BACKEND"
+                          ~ value = "mysql" -> "dynamodb"
+                        },
+                        {
+                            name  = "DB_HOST"
+                            value = "hw08-mysql.ctnuaei1kh9m.us-east-1.rds.amazonaws.com"
+                        },
+                        # (7 unchanged elements hidden)
+                    ]
+                  - mountPoints      = []
+                    name             = "hw08-carts-container"
+                  ~ portMappings     = [
+                      ~ {
+                          - hostPort      = 8080
+                          - protocol      = "tcp"
+                            # (1 unchanged attribute hidden)
+                        },
+                    ]
+                  - systemControls   = []
+                  - volumesFrom      = []
+                    # (4 unchanged attributes hidden)
+                },
+            ] # forces replacement
+        )
+      ~ enable_fault_injection   = false -> (known after apply)
+      ~ id                       = "hw08-carts-task" -> (known after apply)
+      ~ revision                 = 4 -> (known after apply)
+      - tags                     = {} -> null
+        # (13 unchanged attributes hidden)
+    }
+
+Plan: 1 to add, 1 to change, 1 to destroy.
+
+Changes to Outputs:
+  ~ db_backend                       = "mysql" -> "dynamodb"
+module.ecs.aws_ecs_task_definition.api: Destroying... [id=hw08-carts-task]
+module.ecs.aws_ecs_task_definition.api: Destruction complete after 0s
+module.ecs.aws_ecs_task_definition.api: Creating...
+module.ecs.aws_ecs_task_definition.api: Creation complete after 0s [id=hw08-carts-task]
+module.ecs.aws_ecs_service.api: Modifying... [id=arn:aws:ecs:us-east-1:719602427292:service/hw08-carts-cluster/hw08-carts]
+module.ecs.aws_ecs_service.api: Modifications complete after 1s [id=arn:aws:ecs:us-east-1:719602427292:service/hw08-carts-cluster/hw08-carts]
+
+Apply complete! Resources: 1 added, 1 changed, 1 destroyed.
+
+Outputs:
+
+db_backend = "dynamodb"
+dynamodb_table_name = "hw08-shopping-carts"
+ecr_repository_url = "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-cart-api"
+ecr_runner_repository_url = "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner"
+ecs_cluster_name = "hw08-carts-cluster"
+ecs_security_group_id = "sg-02e310eb16da77167"
+ecs_service_name = "hw08-carts"
+id_mode = "random"
+least_privilege_task_policy_json = <<EOT
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CartTableItemAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:UpdateItem",
+        "dynamodb:PutItem",
+        "dynamodb:GetItem"
+      ],
+      "Resource": "arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts"
+    },
+    {
+      "Sid": "CustomerHistoryQuery",
+      "Effect": "Allow",
+      "Action": "dynamodb:Query",
+      "Resource": "arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts/index/customer_created_idx"
+    },
+    {
+      "Sid": "CartTableHealthCheck",
+      "Effect": "Allow",
+      "Action": "dynamodb:DescribeTable",
+      "Resource": "arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts"
+    }
+  ]
+}
+EOT
+log_group_name = "/ecs/hw08-carts"
+public_subnet_ids = tolist([
+  "subnet-0908d914c0d31944b",
+  "subnet-010d549a0cc15cbef",
+])
+rds_endpoint = "hw08-mysql.ctnuaei1kh9m.us-east-1.rds.amazonaws.com:3306"
+rds_identifier = "hw08-mysql"
+runner_task_family = "hw08-carts-runner"
+healthy: backend=dynamodb:random private=172.31.47.139 public=34.239.49.183
+runner task 73d4a5b07e9f4434b8be39f1eb3230eb started for ext-dynamodb-ramp/ext-dynamodb-ramp against 172.31.47.139
+  warmup: c=10 434.1 ops/s errors=0 create:p50=29.108 p99=84.208 add:p50=5.64 p99=87.418 get_1:p50=3.128 p99=83.703 get_50:p50=3.466 p99=5.56
+  c10: c=10 445.5 ops/s errors=1 create:p50=5.81 p99=86.805 add:p50=5.699 p99=86.674 get_1:p50=3.684 p99=84.893 get_50:p50=3.497 p99=83.948
+  c25: c=25 522.3 ops/s errors=2 create:p50=56.448 p99=104.123 add:p50=13.243 p99=102.336 get_1:p50=6.399 p99=94.451 get_50:p50=6.066 p99=96.836
+  c50: c=50 549.3 ops/s errors=0 create:p50=96.139 p99=203.422 add:p50=96.184 p99=200.246 get_1:p50=95.949 p99=296.985 get_50:p50=84.929 p99=191.722
+  c100: c=100 549.4 ops/s errors=5 create:p50=114.997 p99=400.458 add:p50=190.312 p99=388.84 get_1:p50=188.428 p99=381.166 get_50:p50=105.984 p99=320.07
+wrote results/aws_extra/ramp_dynamodb.json
+runner task 31bea2386b224d8bbcebdefc6e2fcb28 started for ext-dynamodb-history/ext-dynamodb-history against 172.31.47.139
+  {"latency_ms": {"history_1_carts": {"count": 200, "mean": 3.157, "p50": 3.006, "p95": 3.611, "p99": 4.365, "max": 16.333, "min": 2.64}, "history_10_carts": {"count": 200, "mean": 3.465, "p50": 3.263, "p95": 4.421, "p99": 5.119, "max": 17.85, "min": 2.686}, "history_50_carts": {"count": 200, "mean": 4.359, "p50": 3.875, "p95": 5.767, "p99": 21.619, "max": 25.833, "min": 3.263}, "get_cart_baseline": {"count": 200, "mean": 2.768, "p50": 2.065, "p95": 3.119, "p99": 23.971, "max": 35.692, "min": 1.732}}, "returned": {"history_1_carts": 1, "history_10_carts": 10, "history_50_carts": 50}, "order_ok": {"history_1_carts": true, "history_10_carts": true, "history_50_carts": true}, "read_after_create": {"attempts": 300, "missing_on_first_list": 68, "missing_rate": 0.2267, "extra_polls": {"count": 68, "mean": 2.162, "p50": 1.0, "p95": 2.65, "p99": 27.13, "max": 68, "min": 1}, "time_until_visible_ms": {"count": 68, "mean": 9.246, "p50": 5.759, "p95": 10.519, "p99": 84.743, "max": 217.956, "min": 4.229}}}
+wrote results/aws_extra/history_dynamodb.json
+runner task 618b9fdbfdc6405bbc5dd35e5f44c670 started for ext-dynamodb-probe/ext-dynamodb-probe against 172.31.47.139
+
+aws: [ERROR]: Waiter TasksStopped failed: An error occurred (AccessDeniedException): User: arn:aws:sts::719602427292:assumed-role/voclabs/user5128840=shivakumar.nik@northeastern.edu is not authorized to perform: ecs:DescribeTasks on resource: arn:aws:ecs:us-east-1:719602427292:task/hw08-carts-cluster/618b9fdbfdc6405bbc5dd35e5f44c670 with an explicit deny in a service control policy: arn:aws:organizations::867059623992:policy/o-gq7m0m3wxf/service_control_policy/p-oemri965
+Traceback (most recent call last):
+  File "/Users/nikhil/dev/distributed-systems-course/hw08/scripts/aws_run.py", line 177, in <module>
+    main()
+  File "/Users/nikhil/dev/distributed-systems-course/hw08/scripts/aws_run.py", line 154, in main
+    lines = run_runner(tf, [f"/tests/{script}", "{API}", "/tmp/out.json", "--emit-stdout", *sys.argv[5:]],
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/nikhil/dev/distributed-systems-course/hw08/scripts/aws_run.py", line 107, in run_runner
+    subprocess.check_call(["aws", "ecs", "wait", "tasks-stopped", "--cluster", tf["ecs_cluster_name"], "--tasks", arn])
+  File "/opt/homebrew/Cellar/python@3.11/3.11.14_2/Frameworks/Python.framework/Versions/3.11/lib/python3.11/subprocess.py", line 413, in check_call
+    raise CalledProcessError(retcode, cmd)
+subprocess.CalledProcessError: Command '['aws', 'ecs', 'wait', 'tasks-stopped', '--cluster', 'hw08-carts-cluster', '--tasks', 'arn:aws:ecs:us-east-1:719602427292:task/hw08-carts-cluster/618b9fdbfdc6405bbc5dd35e5f44c670']' returned non-zero exit status 255.

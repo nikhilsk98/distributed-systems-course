@@ -91,7 +91,7 @@ Locking the parent row first serializes concurrent writers to the same cart and 
 - **RDS in new private subnets** with a route table that has no internet route. The RDS security group allows 3306 only from the ECS task security group. Subnets and route tables are free.
 - **No VPC interface endpoints** (billed hourly per AZ). I did add the **DynamoDB gateway endpoint**, which is free.
 - **RDS:** db.t3.micro, single-AZ, 20 GB gp3 (the minimum), backup retention 0, no Performance Insights, no enhanced monitoring, no storage autoscaling, skip_final_snapshot, no deletion protection, not publicly accessible.
-- **DynamoDB:** PAY_PER_REQUEST, no streams, no PITR, no GSI, no global tables. TTL is on because it's free and reduces storage.
+- **DynamoDB:** PAY_PER_REQUEST, no streams, no PITR, no global tables. TTL is on because it's free and reduces storage. In the second session the table got one GSI (customer history, KEYS_ONLY projection), see below.
 - **ECS:** 0.25 vCPU / 0.5 GB, desired_count 1 (the Terraform variable refuses more than 2), no autoscaling, no Container Insights. The deployment settings (min 0% / max 100%) replace the task in place on a backend switch, so I never pay for two tasks at once.
 - **No ALB** (~$0.0225/h + LCU). With one task there's nothing to balance. Tests hit the task's private IP from inside the VPC, and smoke tests hit its public IP from my /32.
 - **Secrets:** SSM Parameter Store SecureString, standard tier (free). Secrets Manager would be $0.40/secret/month.
@@ -99,3 +99,39 @@ Locking the parent row first serializes concurrent writers to the same cart and 
 - **ECR:** lifecycle policy keeps 1 image, `force_delete = true` so destroy removes the repos.
 - **One AWS session.** Apply → test all three backends → pull metrics → destroy. The analysis and the report were done locally afterwards.
 - **IAM:** Learner Lab doesn't allow creating roles, so tasks use the pre-made `LabRole` (as in HW5). `terraform/iam.tf` renders the least-privilege policy I'd attach instead: GetItem/PutItem/UpdateItem/DescribeTable on this one table ARN, and ssm:GetParameters on the one password parameter.
+
+## Extra experiments (second AWS session)
+
+After the first report I went back to the spec and found gaps: I'd never pushed past one client at a time, never looked at the pool from the app side, never tested a 50-item cart on AWS, and had nothing to show for the partition key except "it didn't throttle". These are the choices behind the follow-up experiments.
+
+**Concurrency ramp: same work at every level.** `tests/ramp_test.py` runs 200 sessions per level at 10, 25, 50 and 100 concurrent sessions. Only the number of worker threads changes; the total work (200 × 53 calls = 10,600) stays the same, so the levels are directly comparable. A session is create → add product 1 → GET (1 item) → add products 2..50 → GET (50 items). Each worker keeps one keep-alive connection, like a browser tab would. A 20-session warm-up runs first and isn't reported.
+
+**The runner gets 1 vCPU, the API stays at 0.25.** 100 Python threads on 0.25 vCPU would measure the client's own queueing. The runner only exists for a few minutes, so 1 vCPU/2 GB costs almost nothing. The test script records its own CPU time per level to show it wasn't the bottleneck. The API task stays at the smallest size so the numbers line up with the first session.
+
+**Pool stats from inside the app (`GET /debug/pool`).** It returns `db.Stats()` (open, in-use, idle, WaitCount, WaitDuration, closes by reason) plus goroutines and the process's CPU seconds. It never touches the database, so it still answers while the pool is fully checked out. The ramp samples it every 200 ms. For per-level numbers I diff the idle samples right before and right after each level, so the deltas cover the whole level. CPU seconds let me compute the API task's CPU use from the app side at sub-minute resolution, which CloudWatch's 1-minute ECS metric can't.
+
+**Resizing the pool at runtime (`POST /debug/pool`).** To work out *what* limits throughput, I needed the same load at different pool sizes. A redeploy per size costs a minute or two of task replacement, so the endpoint calls `SetMaxOpenConns`/`SetMaxIdleConns` on the live pool instead. The ramp re-runs the 100-session level at pool 10 and pool 40, then sets it back to 20. `GET /debug/mysql-status` reads `max_connections`, `Threads_connected` and `Max_used_connections` from the server before and after, but never during a level, because it needs a pool connection itself.
+
+**The DynamoDB side has a pool too.** The SDK's HTTP client keeps only 10 idle connections per host by default. At 100 concurrent requests the other 90 would be opened and closed each time, with a full TLS handshake on a 0.25 vCPU task. I set `MaxIdleConnsPerHost` to 100 (`DDB_MAX_IDLE_CONNS`) so the comparison is pool against pool. The 150-op test is sequential and only ever used one connection, so this doesn't change it.
+
+**Counting retries the SDK hides.** The standard retryer absorbs throttling with backoff, so a throttle shows up only as a slower request. I wrapped the retryer to count every retry and whether it was a throttle, and `/debug/pool` exposes the counters. Together with CloudWatch's ThrottledRequests and WriteThrottleEvents, that's my throttling evidence. I did *not* turn on Contributor Insights (per-key traffic graphs), because it's billed per rule and per event.
+
+**`ID_MODE=counter|random`.** Counter mode is the AUTO_INCREMENT imitation I'd rejected on paper: `UpdateItem ADD next_id :1` on one item (partition key 0, which can never be a cart id), then the conditional PutItem with the returned number. So every create in the system goes through one key, and each create costs two calls. I built it as a switch rather than a branch so both modes run on the same image and table. `create_burst.py` sends 3,000 creates at 100 concurrent (after 200 warm-up creates), twice per mode. `/health` reports the mode, so the session script can wait for the right task after a redeploy.
+
+**Server-side consistency probe (`POST /debug/consistency-probe`).** The HTTP consistency test always has a few ms between "write acknowledged" and "read sent", because the response travels back to the runner first. The probe runs inside the service: write, then immediately an eventually consistent GetItem (gap measured, microseconds), then re-read with no sleep until the write is visible. It records how many were stale and how long they took to converge. Two kinds: `update` (bump a version on one of 20 rotating items) and `insert` (brand-new item, so stale = not found). Each runs in both read modes. Probe items use negative ids, so they can't collide with carts or the counter, and they have a 1-hour TTL.
+
+**Customer history (`GET /customers/{id}/shopping-carts`).**
+- *MySQL:* `ORDER BY created_at DESC, cart_id DESC LIMIT ?` on the existing `(customer_id, created_at)` index. InnoDB secondary indexes carry the primary key, so this is an index-only backward range scan.
+- *DynamoDB:* a GSI `customer_created_idx` (hash `customer_id`, range `created_at`) with a **KEYS_ONLY** projection. Every entry is just customer, timestamp and cart id, so the extra write per create is tiny and the items map is never copied into the index. The endpoint only returns those three fields on both backends, so the GSI never has to fetch from the base table.
+- *Timestamps:* I switched DynamoDB's timestamps to a fixed-width format (`...05.120000Z`). RFC3339Nano trims trailing zeros, and that breaks string order inside the index (".1Z" sorts after ".12Z").
+- *Visibility test:* GSIs are only eventually consistent, so `history_test.py` creates a cart and lists that customer immediately, 300 times, and counts how often the new cart is missing.
+
+**Debug endpoints are opt-in.** `DEBUG_ENDPOINTS=true` registers them; off by default. On AWS the API's security group only admits the runner task and my /32, so nobody else could resize the pool or start a probe.
+
+**Cost of the extras.** The same cost-minimized stack as the first session, applied once and destroyed right after. The extras were a 1 vCPU runner for a few minutes at a time, about 113k DynamoDB requests (CloudWatch request counts over the experiment window: 59,400 UpdateItem, 26,411 GetItem, 25,981 PutItem, 1,107 Query), one GSI on an on-demand table (pay per write, nothing while idle), and RDS for about 55 minutes. About 25 of those minutes were wasted while the lab credentials were expired (journey §12). My rough estimate from list prices is well under $0.10 for the whole second session.
+
+**What the results changed in the design.**
+- *Keep random ids.* Counter ids cost 44% of create throughput and about 100 ms at P50 under the same load, with no throttling, so the hot key wasn't the problem at this rate. The second call on the CPU-bound task was.
+- *Set MaxIdleConns equal to MaxOpenConns under sustained load.* With 10 idle against 20 open, the pool closed and reopened 420 connections during the ramp (Connections went 27 → 447).
+- *Strong reads (or ReturnValues=ALL_NEW) for "add, then show the cart".* Stale reads did show up under load and in the in-service probe.
+- *Customer history is MySQL's job, if it matters right after a create.* The GSI missed a just-created cart 22.7% of the time.

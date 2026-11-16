@@ -1,0 +1,407 @@
+{
+  "started_at": "2026-11-16T08:12:52+00:00",
+  "runs": [
+    {
+      "request": {
+        "iterations": 3000,
+        "consistent": false,
+        "kind": "update",
+        "keys": 20,
+        "poll_interval_us": 0,
+        "max_wait_ms": 2000
+      },
+      "iterations": 3000,
+      "stale": 3,
+      "stale_rate": 0.001,
+      "never_converged": 0,
+      "max_convergence_us": 5746,
+      "stale_events": [
+        {
+          "iteration": 167,
+          "key": -101718908,
+          "polls": 1,
+          "converged_us": 4841,
+          "converged": true,
+          "first_read_us": 1958
+        },
+        {
+          "iteration": 274,
+          "key": -101718915,
+          "polls": 1,
+          "converged_us": 4426,
+          "converged": true,
+          "first_read_us": 1856
+        },
+        {
+          "iteration": 2654,
+          "key": -101718915,
+          "polls": 2,
+          "converged_us": 5746,
+          "converged": true,
+          "first_read_us": 1649
+        }
+      ],
+      "write_latency_us": {
+        "mean": 4095.608,
+        "p50": 3817,
+        "p95": 5366,
+        "p99": 11729,
+        "max": 32923
+      },
+      "first_read_latency_us": {
+        "mean": 2525.9976666666666,
+        "p50": 2363,
+        "p95": 3606,
+        "p99": 7870,
+        "max": 28792
+      },
+      "write_ack_to_read_start_us": {
+        "mean": 0.4413763333333331,
+        "p50": 0.27,
+        "p95": 0.549,
+        "p99": 0.951,
+        "max": 74.777
+      },
+      "errors": 0,
+      "started_at": "2026-11-16T08:12:52.311930452Z",
+      "elapsed_ms": 19884
+    },
+    {
+      "request": {
+        "iterations": 3000,
+        "consistent": true,
+        "kind": "update",
+        "keys": 20,
+        "poll_interval_us": 0,
+        "max_wait_ms": 2000
+      },
+      "iterations": 3000,
+      "stale": 0,
+      "stale_rate": 0,
+      "never_converged": 0,
+      "max_convergence_us": 0,
+      "stale_events": [],
+      "write_latency_us": {
+        "mean": 3901.374,
+        "p50": 3793,
+        "p95": 4449,
+        "p99": 5675,
+        "max": 19654
+      },
+      "first_read_latency_us": {
+        "mean": 2342.2703333333334,
+        "p50": 2327,
+        "p95": 2942,
+        "p99": 4012,
+        "max": 18715
+      },
+      "write_ack_to_read_start_us": {
+        "mean": 0.43100766666666673,
+        "p50": 0.253,
+        "p95": 0.521,
+        "p99": 0.76,
+        "max": 105.61
+      },
+      "errors": 0,
+      "started_at": "2026-11-16T08:13:12.198194383Z",
+      "elapsed_ms": 18741
+    },
+    {
+      "request": {
+        "iterations": 3000,
+        "consistent": false,
+        "kind": "insert",
+        "keys": 20,
+        "poll_interval_us": 0,
+        "max_wait_ms": 2000
+      },
+      "iterations": 3000,
+      "stale": 27,
+      "stale_rate": 0.009,
+      "never_converged": 0,
+      "max_convergence_us": 15886,
+      "stale_events": [
+        {
+          "iteration": 57,
+          "key": -1564267430,
+          "polls": 1,
+          "converged_us": 3453,
+          "converged": true,
+          "first_read_us": 1769
+        },
+        {
+          "iteration": 140,
+          "key": -1196630500,
+          "polls": 4,
+          "converged_us": 8435,
+          "converged": true,
+          "first_read_us": 1695
+        },
+        {
+          "iteration": 306,
+          "key": -1506113127,
+          "polls": 3,
+          "converged_us": 8065,
+          "converged": true,
+          "first_read_us": 2667
+        },
+        {
+          "iteration": 390,
+          "key": -1082470799,
+          "polls": 1,
+          "converged_us": 6094,
+          "converged": true,
+          "first_read_us": 4011
+        },
+        {
+          "iteration": 550,
+          "key": -1485947896,
+          "polls": 4,
+          "converged_us": 15886,
+          "converged": true,
+          "first_read_us": 2203
+        },
+        {
+          "iteration": 592,
+          "key": -1526217185,
+          "polls": 1,
+          "converged_us": 5557,
+          "converged": true,
+          "first_read_us": 1701
+        },
+        {
+          "iteration": 718,
+          "key": -1294140501,
+          "polls": 2,
+          "converged_us": 6042,
+          "converged": true,
+          "first_read_us": 2560
+        },
+        {
+          "iteration": 759,
+          "key": -1343783540,
+          "polls": 1,
+          "converged_us": 6084,
+          "converged": true,
+          "first_read_us": 4181
+        },
+        {
+          "iteration": 1090,
+          "key": -1436432921,
+          "polls": 2,
+          "converged_us": 10362,
+          "converged": true,
+          "first_read_us": 1539
+        },
+        {
+          "iteration": 1217,
+          "key": -1602792747,
+          "polls": 1,
+          "converged_us": 14807,
+          "converged": true,
+          "first_read_us": 12858
+        },
+        {
+          "iteration": 1255,
+          "key": -1507637175,
+          "polls": 1,
+          "converged_us": 3514,
+          "converged": true,
+          "first_read_us": 1678
+        },
+        {
+          "iteration": 1473,
+          "key": -1529872832,
+          "polls": 1,
+          "converged_us": 3913,
+          "converged": true,
+          "first_read_us": 1894
+        },
+        {
+          "iteration": 1515,
+          "key": -1512590803,
+          "polls": 3,
+          "converged_us": 11852,
+          "converged": true,
+          "first_read_us": 2227
+        },
+        {
+          "iteration": 1557,
+          "key": -1246179443,
+          "polls": 4,
+          "converged_us": 9214,
+          "converged": true,
+          "first_read_us": 1972
+        },
+        {
+          "iteration": 1650,
+          "key": -1236753589,
+          "polls": 3,
+          "converged_us": 6256,
+          "converged": true,
+          "first_read_us": 1563
+        },
+        {
+          "iteration": 1779,
+          "key": -1247498773,
+          "polls": 1,
+          "converged_us": 8683,
+          "converged": true,
+          "first_read_us": 6662
+        },
+        {
+          "iteration": 1830,
+          "key": -1467399101,
+          "polls": 1,
+          "converged_us": 6041,
+          "converged": true,
+          "first_read_us": 2164
+        },
+        {
+          "iteration": 1873,
+          "key": -1175568996,
+          "polls": 1,
+          "converged_us": 3405,
+          "converged": true,
+          "first_read_us": 1779
+        },
+        {
+          "iteration": 1944,
+          "key": -1240982496,
+          "polls": 2,
+          "converged_us": 4914,
+          "converged": true,
+          "first_read_us": 1679
+        },
+        {
+          "iteration": 2022,
+          "key": -1394363788,
+          "polls": 1,
+          "converged_us": 4976,
+          "converged": true,
+          "first_read_us": 1966
+        },
+        {
+          "iteration": 2278,
+          "key": -1495481774,
+          "polls": 2,
+          "converged_us": 5131,
+          "converged": true,
+          "first_read_us": 1849
+        },
+        {
+          "iteration": 2560,
+          "key": -1177295086,
+          "polls": 1,
+          "converged_us": 8089,
+          "converged": true,
+          "first_read_us": 1763
+        },
+        {
+          "iteration": 2631,
+          "key": -1147053332,
+          "polls": 1,
+          "converged_us": 3650,
+          "converged": true,
+          "first_read_us": 1766
+        },
+        {
+          "iteration": 2711,
+          "key": -1581911297,
+          "polls": 5,
+          "converged_us": 9751,
+          "converged": true,
+          "first_read_us": 1684
+        },
+        {
+          "iteration": 2762,
+          "key": -1265463505,
+          "polls": 5,
+          "converged_us": 13650,
+          "converged": true,
+          "first_read_us": 1648
+        },
+        {
+          "iteration": 2782,
+          "key": -1372957713,
+          "polls": 2,
+          "converged_us": 5146,
+          "converged": true,
+          "first_read_us": 1908
+        },
+        {
+          "iteration": 2899,
+          "key": -1403373355,
+          "polls": 1,
+          "converged_us": 5448,
+          "converged": true,
+          "first_read_us": 3607
+        }
+      ],
+      "write_latency_us": {
+        "mean": 3661.372,
+        "p50": 3580,
+        "p95": 4250,
+        "p99": 5211,
+        "max": 18777
+      },
+      "first_read_latency_us": {
+        "mean": 1974.977,
+        "p50": 1874,
+        "p95": 2478,
+        "p99": 3770,
+        "max": 24333
+      },
+      "write_ack_to_read_start_us": {
+        "mean": 0.35315066666666645,
+        "p50": 0.249,
+        "p95": 0.509,
+        "p99": 0.724,
+        "max": 159.939
+      },
+      "errors": 0,
+      "started_at": "2026-11-16T08:13:30.940703768Z",
+      "elapsed_ms": 17046
+    },
+    {
+      "request": {
+        "iterations": 3000,
+        "consistent": true,
+        "kind": "insert",
+        "keys": 20,
+        "poll_interval_us": 0,
+        "max_wait_ms": 2000
+      },
+      "iterations": 3000,
+      "stale": 0,
+      "stale_rate": 0,
+      "never_converged": 0,
+      "max_convergence_us": 0,
+      "stale_events": [],
+      "write_latency_us": {
+        "mean": 3911.1683333333335,
+        "p50": 3653,
+        "p95": 5045,
+        "p99": 10108,
+        "max": 27173
+      },
+      "first_read_latency_us": {
+        "mean": 2501.819,
+        "p50": 2321,
+        "p95": 3616,
+        "p99": 7570,
+        "max": 29319
+      },
+      "write_ack_to_read_start_us": {
+        "mean": 0.3446553333333334,
+        "p50": 0.277,
+        "p95": 0.556,
+        "p99": 0.848,
+        "max": 17.998
+      },
+      "errors": 0,
+      "started_at": "2026-11-16T08:13:47.988503986Z",
+      "elapsed_ms": 19252
+    }
+  ]
+}

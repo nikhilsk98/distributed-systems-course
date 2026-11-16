@@ -1,0 +1,277 @@
+resume start 2026-11-16T08:12:27Z
+module.rds.random_password.db: Refreshing state... [id=none]
+data.aws_iam_role.lab_role: Reading...
+module.network.data.aws_vpc.default: Reading...
+module.logging.aws_cloudwatch_log_group.this: Refreshing state... [id=/ecs/hw08-carts]
+module.ecr_runner.aws_ecr_repository.this: Refreshing state... [id=hw08-test-runner]
+module.rds.aws_ssm_parameter.db_password: Refreshing state... [id=/hw08/db/password]
+module.ecr.aws_ecr_repository.this: Refreshing state... [id=hw08-cart-api]
+module.ecs.aws_ecs_cluster.this: Refreshing state... [id=arn:aws:ecs:us-east-1:719602427292:cluster/hw08-carts-cluster]
+module.dynamodb.aws_dynamodb_table.carts: Refreshing state... [id=hw08-shopping-carts]
+data.aws_iam_role.lab_role: Read complete after 0s [id=LabRole]
+module.ecr.aws_ecr_lifecycle_policy.keep_latest: Refreshing state... [id=hw08-cart-api]
+module.ecr_runner.aws_ecr_lifecycle_policy.keep_latest: Refreshing state... [id=hw08-test-runner]
+module.ecs.aws_ecs_task_definition.runner: Refreshing state... [id=hw08-carts-runner]
+data.aws_iam_policy_document.cart_api_execution_ssm: Reading...
+data.aws_iam_policy_document.cart_api_execution_ssm: Read complete after 0s [id=4066976041]
+data.aws_iam_policy_document.cart_api_task: Reading...
+data.aws_iam_policy_document.cart_api_task: Read complete after 0s [id=3642543817]
+module.network.data.aws_vpc.default: Read complete after 1s [id=vpc-052e197e9843167ea]
+module.network.data.aws_subnets.public: Reading...
+module.network.data.aws_route_table.main: Reading...
+module.network.aws_route_table.private: Refreshing state... [id=rtb-0e3eacb1a7244a3dd]
+module.network.aws_subnet.private[1]: Refreshing state... [id=subnet-0db2ca460918f8920]
+module.network.aws_subnet.private[0]: Refreshing state... [id=subnet-014cdcf597143ef89]
+module.network.aws_security_group.ecs: Refreshing state... [id=sg-02e310eb16da77167]
+module.network.data.aws_route_table.main: Read complete after 0s [id=rtb-04c984e80a1d2ce25]
+module.network.aws_vpc_endpoint.dynamodb: Refreshing state... [id=vpce-0efa3f41d1f378041]
+module.network.data.aws_subnets.public: Read complete after 0s [id=us-east-1]
+module.rds.aws_security_group.db: Refreshing state... [id=sg-022e0f860e2287923]
+module.network.aws_route_table_association.private[0]: Refreshing state... [id=rtbassoc-0b2929978b1c12948]
+module.network.aws_route_table_association.private[1]: Refreshing state... [id=rtbassoc-088219d9c6199b786]
+module.rds.aws_db_subnet_group.this: Refreshing state... [id=hw08-db-subnets]
+module.rds.aws_db_instance.this: Refreshing state... [id=db-NJOWUI27YOG3BJDQPWRXEJPJDQ]
+module.ecs.aws_ecs_task_definition.api: Refreshing state... [id=hw08-carts-task]
+module.ecs.aws_ecs_service.api: Refreshing state... [id=arn:aws:ecs:us-east-1:719602427292:service/hw08-carts-cluster/hw08-carts]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+db_backend = "dynamodb"
+dynamodb_table_name = "hw08-shopping-carts"
+ecr_repository_url = "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-cart-api"
+ecr_runner_repository_url = "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner"
+ecs_cluster_name = "hw08-carts-cluster"
+ecs_security_group_id = "sg-02e310eb16da77167"
+ecs_service_name = "hw08-carts"
+id_mode = "random"
+least_privilege_task_policy_json = <<EOT
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CartTableItemAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:UpdateItem",
+        "dynamodb:PutItem",
+        "dynamodb:GetItem"
+      ],
+      "Resource": "arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts"
+    },
+    {
+      "Sid": "CustomerHistoryQuery",
+      "Effect": "Allow",
+      "Action": "dynamodb:Query",
+      "Resource": "arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts/index/customer_created_idx"
+    },
+    {
+      "Sid": "CartTableHealthCheck",
+      "Effect": "Allow",
+      "Action": "dynamodb:DescribeTable",
+      "Resource": "arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts"
+    }
+  ]
+}
+EOT
+log_group_name = "/ecs/hw08-carts"
+public_subnet_ids = tolist([
+  "subnet-0908d914c0d31944b",
+  "subnet-010d549a0cc15cbef",
+])
+rds_endpoint = "hw08-mysql.ctnuaei1kh9m.us-east-1.rds.amazonaws.com:3306"
+rds_identifier = "hw08-mysql"
+runner_task_family = "hw08-carts-runner"
+healthy: backend=dynamodb:random private=172.31.47.139 public=34.239.49.183
+runner task 04b86f903f1f44d5a6a530391922dbbd started for ext-dynamodb-probe/ext-dynamodb-probe against 172.31.47.139
+  update consistent=False: 3/3000 stale, max convergence 5746 us, errors 0, read p50 2363 us
+  update consistent=True: 0/3000 stale, max convergence 0 us, errors 0, read p50 2327 us
+  insert consistent=False: 27/3000 stale, max convergence 15886 us, errors 0, read p50 1874 us
+  insert consistent=True: 0/3000 stale, max convergence 0 us, errors 0, read p50 2321 us
+wrote results/aws_extra/probe_dynamodb.json
+runner task 075e4391b4984bb18333c54ed8a0c698 started for ext-dynamodb-burst-random/ext-dynamodb-burst-random against 172.31.47.139
+  random-1: 565.6 creates/s errors=0 p50=190.32 p99=389.571 retries=0 throttles=0
+wrote results/aws_extra/burst_random_1.json
+runner task 4405db30be7d4cd5a465ae098032f055 started for ext-dynamodb-burst-random/ext-dynamodb-burst-random against 172.31.47.139
+  random-2: 567.2 creates/s errors=0 p50=191.728 p99=314.332 retries=0 throttles=0
+wrote results/aws_extra/burst_random_2.json
+module.rds.random_password.db: Refreshing state... [id=none]
+module.network.data.aws_vpc.default: Reading...
+data.aws_iam_role.lab_role: Reading...
+module.ecr.aws_ecr_repository.this: Refreshing state... [id=hw08-cart-api]
+module.ecs.aws_ecs_cluster.this: Refreshing state... [id=arn:aws:ecs:us-east-1:719602427292:cluster/hw08-carts-cluster]
+module.logging.aws_cloudwatch_log_group.this: Refreshing state... [id=/ecs/hw08-carts]
+module.ecr_runner.aws_ecr_repository.this: Refreshing state... [id=hw08-test-runner]
+module.rds.aws_ssm_parameter.db_password: Refreshing state... [id=/hw08/db/password]
+module.dynamodb.aws_dynamodb_table.carts: Refreshing state... [id=hw08-shopping-carts]
+data.aws_iam_role.lab_role: Read complete after 0s [id=LabRole]
+module.ecr.aws_ecr_lifecycle_policy.keep_latest: Refreshing state... [id=hw08-cart-api]
+module.ecr_runner.aws_ecr_lifecycle_policy.keep_latest: Refreshing state... [id=hw08-test-runner]
+module.ecs.aws_ecs_task_definition.runner: Refreshing state... [id=hw08-carts-runner]
+data.aws_iam_policy_document.cart_api_execution_ssm: Reading...
+data.aws_iam_policy_document.cart_api_execution_ssm: Read complete after 0s [id=4066976041]
+data.aws_iam_policy_document.cart_api_task: Reading...
+data.aws_iam_policy_document.cart_api_task: Read complete after 0s [id=3642543817]
+module.network.data.aws_vpc.default: Read complete after 0s [id=vpc-052e197e9843167ea]
+module.network.data.aws_subnets.public: Reading...
+module.network.data.aws_route_table.main: Reading...
+module.network.aws_subnet.private[0]: Refreshing state... [id=subnet-014cdcf597143ef89]
+module.network.aws_subnet.private[1]: Refreshing state... [id=subnet-0db2ca460918f8920]
+module.network.aws_route_table.private: Refreshing state... [id=rtb-0e3eacb1a7244a3dd]
+module.network.aws_security_group.ecs: Refreshing state... [id=sg-02e310eb16da77167]
+module.network.data.aws_route_table.main: Read complete after 1s [id=rtb-04c984e80a1d2ce25]
+module.network.aws_vpc_endpoint.dynamodb: Refreshing state... [id=vpce-0efa3f41d1f378041]
+module.rds.aws_security_group.db: Refreshing state... [id=sg-022e0f860e2287923]
+module.network.data.aws_subnets.public: Read complete after 1s [id=us-east-1]
+module.network.aws_route_table_association.private[1]: Refreshing state... [id=rtbassoc-088219d9c6199b786]
+module.network.aws_route_table_association.private[0]: Refreshing state... [id=rtbassoc-0b2929978b1c12948]
+module.rds.aws_db_subnet_group.this: Refreshing state... [id=hw08-db-subnets]
+module.rds.aws_db_instance.this: Refreshing state... [id=db-NJOWUI27YOG3BJDQPWRXEJPJDQ]
+module.ecs.aws_ecs_task_definition.api: Refreshing state... [id=hw08-carts-task]
+module.ecs.aws_ecs_service.api: Refreshing state... [id=arn:aws:ecs:us-east-1:719602427292:service/hw08-carts-cluster/hw08-carts]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+-/+ destroy and then create replacement
+
+Terraform will perform the following actions:
+
+  # module.ecs.aws_ecs_service.api will be updated in-place
+  ~ resource "aws_ecs_service" "api" {
+        id                                 = "arn:aws:ecs:us-east-1:719602427292:service/hw08-carts-cluster/hw08-carts"
+        name                               = "hw08-carts"
+        tags                               = {}
+      ~ task_definition                    = "arn:aws:ecs:us-east-1:719602427292:task-definition/hw08-carts-task:5" -> (known after apply)
+        # (18 unchanged attributes hidden)
+
+        # (4 unchanged blocks hidden)
+    }
+
+  # module.ecs.aws_ecs_task_definition.api must be replaced
+-/+ resource "aws_ecs_task_definition" "api" {
+      ~ arn                      = "arn:aws:ecs:us-east-1:719602427292:task-definition/hw08-carts-task:5" -> (known after apply)
+      ~ arn_without_revision     = "arn:aws:ecs:us-east-1:719602427292:task-definition/hw08-carts-task" -> (known after apply)
+      ~ container_definitions    = jsonencode(
+          ~ [
+              ~ {
+                  ~ environment      = [
+                        # (8 unchanged elements hidden)
+                        {
+                            name  = "DEBUG_ENDPOINTS"
+                            value = "true"
+                        },
+                      ~ {
+                            name  = "ID_MODE"
+                          ~ value = "random" -> "counter"
+                        },
+                    ]
+                  - mountPoints      = []
+                    name             = "hw08-carts-container"
+                  ~ portMappings     = [
+                      ~ {
+                          - hostPort      = 8080
+                          - protocol      = "tcp"
+                            # (1 unchanged attribute hidden)
+                        },
+                    ]
+                  - systemControls   = []
+                  - volumesFrom      = []
+                    # (4 unchanged attributes hidden)
+                },
+            ] # forces replacement
+        )
+      ~ enable_fault_injection   = false -> (known after apply)
+      ~ id                       = "hw08-carts-task" -> (known after apply)
+      ~ revision                 = 5 -> (known after apply)
+      - tags                     = {} -> null
+        # (13 unchanged attributes hidden)
+    }
+
+Plan: 1 to add, 1 to change, 1 to destroy.
+
+Changes to Outputs:
+  ~ id_mode                          = "random" -> "counter"
+module.ecs.aws_ecs_task_definition.api: Destroying... [id=hw08-carts-task]
+module.ecs.aws_ecs_task_definition.api: Destruction complete after 1s
+module.ecs.aws_ecs_task_definition.api: Creating...
+module.ecs.aws_ecs_task_definition.api: Creation complete after 0s [id=hw08-carts-task]
+module.ecs.aws_ecs_service.api: Modifying... [id=arn:aws:ecs:us-east-1:719602427292:service/hw08-carts-cluster/hw08-carts]
+module.ecs.aws_ecs_service.api: Modifications complete after 0s [id=arn:aws:ecs:us-east-1:719602427292:service/hw08-carts-cluster/hw08-carts]
+
+Apply complete! Resources: 1 added, 1 changed, 1 destroyed.
+
+Outputs:
+
+db_backend = "dynamodb"
+dynamodb_table_name = "hw08-shopping-carts"
+ecr_repository_url = "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-cart-api"
+ecr_runner_repository_url = "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner"
+ecs_cluster_name = "hw08-carts-cluster"
+ecs_security_group_id = "sg-02e310eb16da77167"
+ecs_service_name = "hw08-carts"
+id_mode = "counter"
+least_privilege_task_policy_json = <<EOT
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CartTableItemAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:UpdateItem",
+        "dynamodb:PutItem",
+        "dynamodb:GetItem"
+      ],
+      "Resource": "arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts"
+    },
+    {
+      "Sid": "CustomerHistoryQuery",
+      "Effect": "Allow",
+      "Action": "dynamodb:Query",
+      "Resource": "arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts/index/customer_created_idx"
+    },
+    {
+      "Sid": "CartTableHealthCheck",
+      "Effect": "Allow",
+      "Action": "dynamodb:DescribeTable",
+      "Resource": "arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts"
+    }
+  ]
+}
+EOT
+log_group_name = "/ecs/hw08-carts"
+public_subnet_ids = tolist([
+  "subnet-0908d914c0d31944b",
+  "subnet-010d549a0cc15cbef",
+])
+rds_endpoint = "hw08-mysql.ctnuaei1kh9m.us-east-1.rds.amazonaws.com:3306"
+rds_identifier = "hw08-mysql"
+runner_task_family = "hw08-carts-runner"
+healthy: backend=dynamodb:counter private=172.31.20.94 public=54.227.71.95
+runner task 0d6ac49d6827421c998c9d388fa41b67 started for ext-dynamodb-burst-counter/ext-dynamodb-burst-counter against 172.31.20.94
+  counter-1: 312.6 creates/s errors=0 p50=298.377 p99=991.94 retries=0 throttles=0
+wrote results/aws_extra/burst_counter_1.json
+runner task 0732280b1f1e42a6b44ffdf7019615d5 started for ext-dynamodb-burst-counter/ext-dynamodb-burst-counter against 172.31.20.94
+  counter-2: 326.3 creates/s errors=0 p50=298.707 p99=592.731 retries=0 throttles=0
+wrote results/aws_extra/burst_counter_2.json
+experiments done 2026-11-16T08:20:12Z
+/Users/nikhil/dev/distributed-systems-course/hw08/metrics/extra/mysql/ecs_cpu_memory.json: {'ecs_cpu_avg': 8, 'ecs_cpu_max': 8, 'ecs_mem_avg': 8}
+/Users/nikhil/dev/distributed-systems-course/hw08/metrics/extra/mysql/rds_cpu.json: {'cpu_avg': 11, 'cpu_max': 11}
+/Users/nikhil/dev/distributed-systems-course/hw08/metrics/extra/mysql/rds_connections.json: {'conn_avg': 11, 'conn_max': 11}
+/Users/nikhil/dev/distributed-systems-course/hw08/metrics/extra/mysql/rds_iops.json: {'read_iops': 11, 'write_iops': 11}
+/Users/nikhil/dev/distributed-systems-course/hw08/metrics/extra/mysql/rds_latency.json: {'read_latency': 11, 'write_latency': 11}
+/Users/nikhil/dev/distributed-systems-course/hw08/metrics/extra/mysql/rds_memory.json: {'freeable_memory': 11}
+/Users/nikhil/dev/distributed-systems-course/hw08/metrics/extra/dynamodb/ecs_cpu_memory.json: {'ecs_cpu_avg': 43, 'ecs_cpu_max': 43, 'ecs_mem_avg': 43}
+/Users/nikhil/dev/distributed-systems-course/hw08/metrics/extra/dynamodb/ddb_latency.json: {'lat_getitem_avg': 9, 'lat_putitem_avg': 12, 'lat_updateitem_avg': 8, 'lat_query_avg': 1, 'lat_getitem_max': 9, 'lat_putitem_max': 12, 'lat_updateitem_max': 8, 'lat_query_max': 1}
+/Users/nikhil/dev/distributed-systems-course/hw08/metrics/extra/dynamodb/ddb_request_count.json: {'count_getitem': 9, 'count_putitem': 12, 'count_updateitem': 8, 'count_query': 1}
+/Users/nikhil/dev/distributed-systems-course/hw08/metrics/extra/dynamodb/ddb_consumed_capacity.json: {'rcu': 37, 'wcu': 39}
+/Users/nikhil/dev/distributed-systems-course/hw08/metrics/extra/dynamodb/ddb_throttles.json: {'throttled_getitem': 0, 'throttled_putitem': 0, 'throttled_updateitem': 0, 'throttled_query': 0, 'read_throttle_events': 0, 'write_throttle_events': 0}
+/Users/nikhil/dev/distributed-systems-course/hw08/metrics/extra/dynamodb/ddb_errors.json: {'user_errors': 0, 'system_errors_getitem': 0, 'system_errors_putitem': 0, 'system_errors_updateitem': 0, 'system_errors_query': 0, 'conditional_check_failed': 0}
+metrics pulled 2026-11-16T08:24:20Z

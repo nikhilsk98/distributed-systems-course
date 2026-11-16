@@ -200,7 +200,7 @@ func idAttr(id int32) types.AttributeValue {
 // random (the design I kept): a random positive int32. Writes spread over
 // every partition and there is no extra round trip.
 //
-// counter (what I tried first, kept for the partition-key experiment):
+// counter (the design I rejected on paper, built later to measure it):
 // UpdateItem ADD on one counter item gives 1, 2, 3, ... like MySQL's
 // AUTO_INCREMENT. Every create in the whole system then writes the same
 // item, so that one key is a hot spot, and each create costs two calls.

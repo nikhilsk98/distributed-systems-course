@@ -32,7 +32,7 @@ scripts/aws_run.py exp ext-dynamodb-probe "$OUT/probe_dynamodb.json" probe_test.
 scripts/aws_run.py exp ext-dynamodb-burst-random "$OUT/burst_random_1.json" create_burst.py --label random-1
 scripts/aws_run.py exp ext-dynamodb-burst-random "$OUT/burst_random_2.json" create_burst.py --label random-2
 
-# DynamoDB, counter ids (first idea)
+# DynamoDB, counter ids (the rejected design, measured)
 $TF apply -auto-approve -input=false -var db_backend=dynamodb -var id_mode=counter
 scripts/aws_run.py wait-backend dynamodb:counter
 scripts/aws_run.py exp ext-dynamodb-burst-counter "$OUT/burst_counter_1.json" create_burst.py --label counter-1

@@ -6,6 +6,7 @@ datapoints line up with which test.
 
     .venv/bin/python scripts/plot_metrics.py mysql
     .venv/bin/python scripts/plot_metrics.py dynamodb
+    .venv/bin/python scripts/plot_metrics.py metrics/extra/mysql screenshots/extra/cloudwatch_mysql
 """
 import glob
 import json
@@ -43,11 +44,14 @@ def parse(ts):
 
 def main():
     db = sys.argv[1]
-    outdir = os.path.join(ROOT, "screenshots", db)
+    if "/" in db:  # explicit metrics dir + output dir (extra experiments)
+        src, outdir = os.path.join(ROOT, db), os.path.join(ROOT, sys.argv[2])
+    else:
+        src, outdir = os.path.join(ROOT, "metrics", db), os.path.join(ROOT, "screenshots", db)
     os.makedirs(outdir, exist_ok=True)
     timeline = json.load(open(os.path.join(ROOT, "results", "aws_timeline.json")))
 
-    for path in sorted(glob.glob(os.path.join(ROOT, "metrics", db, "*.json"))):
+    for path in sorted(glob.glob(os.path.join(src, "*.json"))):
         name = os.path.splitext(os.path.basename(path))[0]
         data = json.load(open(path))
         title, unit = TITLES.get(name, (name, ""))
@@ -70,7 +74,7 @@ def main():
             if e < w0 or s > w1:
                 continue
             ax.axvspan(s, e, color="#999999", alpha=0.15)
-            ax.text(s, 1.0, f"{run['label']} {run['kind']}", transform=ax.get_xaxis_transform(),
+            ax.text(s, 1.0, run["label"] if run["label"] == run["kind"] else f"{run['label']} {run['kind']}", transform=ax.get_xaxis_transform(),
                     fontsize=7, va="top", rotation=90, color="#555555")
         ax.set_xlim(w0, w1)
         ax.set_title(title, fontsize=11, loc="left")

@@ -64,5 +64,104 @@
     "requested_at": "2026-11-16T04:43:34+00:00",
     "finished_at": "2026-11-16T04:44:55+00:00",
     "exit_code": 0
+  },
+  {
+    "kind": "ext-mysql-ramp",
+    "label": "ext-mysql-ramp",
+    "runner_task": "29e59896bd074f69a441b168e17d61ef",
+    "api_private_ip": "172.31.37.242",
+    "task_started_at": "2026-11-16T02:38:34.745000-05:00",
+    "task_stopped_at": "2026-11-16T02:40:49.025000-05:00",
+    "requested_at": "2026-11-16T07:38:07+00:00",
+    "finished_at": "2026-11-16T07:40:54+00:00",
+    "exit_code": 0
+  },
+  {
+    "kind": "ext-mysql-history",
+    "label": "ext-mysql-history",
+    "runner_task": "13381602e964416fa0e6e6c2f68759ac",
+    "api_private_ip": "172.31.37.242",
+    "task_started_at": "2026-11-16T02:41:13.130000-05:00",
+    "task_stopped_at": "2026-11-16T02:41:45.779000-05:00",
+    "requested_at": "2026-11-16T07:40:57+00:00",
+    "finished_at": "2026-11-16T07:41:51+00:00",
+    "exit_code": 0
+  },
+  {
+    "kind": "ext-dynamodb-ramp",
+    "label": "ext-dynamodb-ramp",
+    "runner_task": "73d4a5b07e9f4434b8be39f1eb3230eb",
+    "api_private_ip": "172.31.47.139",
+    "task_started_at": "2026-11-16T02:43:35.806000-05:00",
+    "task_stopped_at": "2026-11-16T02:45:43.934000-05:00",
+    "requested_at": "2026-11-16T07:43:18+00:00",
+    "finished_at": "2026-11-16T07:45:51+00:00",
+    "exit_code": 0
+  },
+  {
+    "kind": "ext-dynamodb-history",
+    "label": "ext-dynamodb-history",
+    "runner_task": "31bea2386b224d8bbcebdefc6e2fcb28",
+    "api_private_ip": "172.31.47.139",
+    "task_started_at": "2026-11-16T02:46:10.503000-05:00",
+    "task_stopped_at": "2026-11-16T02:46:45.926000-05:00",
+    "requested_at": "2026-11-16T07:45:53+00:00",
+    "finished_at": "2026-11-16T07:46:51+00:00",
+    "exit_code": 0
+  },
+  {
+    "kind": "ext-dynamodb-probe",
+    "label": "ext-dynamodb-probe",
+    "runner_task": "04b86f903f1f44d5a6a530391922dbbd",
+    "api_private_ip": "172.31.47.139",
+    "task_started_at": "2026-11-16T03:12:51.895000-05:00",
+    "task_stopped_at": "2026-11-16T03:14:30.475000-05:00",
+    "requested_at": "2026-11-16T08:12:35+00:00",
+    "finished_at": "2026-11-16T08:14:37+00:00",
+    "exit_code": 0
+  },
+  {
+    "kind": "ext-dynamodb-burst-random",
+    "label": "ext-dynamodb-burst-random",
+    "runner_task": "075e4391b4984bb18333c54ed8a0c698",
+    "api_private_ip": "172.31.47.139",
+    "task_started_at": "2026-11-16T03:15:04.239000-05:00",
+    "task_stopped_at": "2026-11-16T03:15:36.637000-05:00",
+    "requested_at": "2026-11-16T08:14:39+00:00",
+    "finished_at": "2026-11-16T08:15:42+00:00",
+    "exit_code": 0
+  },
+  {
+    "kind": "ext-dynamodb-burst-random",
+    "label": "ext-dynamodb-burst-random",
+    "runner_task": "4405db30be7d4cd5a465ae098032f055",
+    "api_private_ip": "172.31.47.139",
+    "task_started_at": "2026-11-16T03:16:12.455000-05:00",
+    "task_stopped_at": "2026-11-16T03:16:41.963000-05:00",
+    "requested_at": "2026-11-16T08:15:44+00:00",
+    "finished_at": "2026-11-16T08:16:45+00:00",
+    "exit_code": 0
+  },
+  {
+    "kind": "ext-dynamodb-burst-counter",
+    "label": "ext-dynamodb-burst-counter",
+    "runner_task": "0d6ac49d6827421c998c9d388fa41b67",
+    "api_private_ip": "172.31.20.94",
+    "task_started_at": "2026-11-16T03:18:25.455000-05:00",
+    "task_stopped_at": "2026-11-16T03:19:00.064000-05:00",
+    "requested_at": "2026-11-16T08:18:03+00:00",
+    "finished_at": "2026-11-16T08:19:03+00:00",
+    "exit_code": 0
+  },
+  {
+    "kind": "ext-dynamodb-burst-counter",
+    "label": "ext-dynamodb-burst-counter",
+    "runner_task": "0732280b1f1e42a6b44ffdf7019615d5",
+    "api_private_ip": "172.31.20.94",
+    "task_started_at": "2026-11-16T03:19:32.221000-05:00",
+    "task_stopped_at": "2026-11-16T03:20:07.036000-05:00",
+    "requested_at": "2026-11-16T08:19:05+00:00",
+    "finished_at": "2026-11-16T08:20:12+00:00",
+    "exit_code": 0
   }
 ]

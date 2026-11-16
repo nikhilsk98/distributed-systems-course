@@ -35,6 +35,25 @@ scripts/pull_metrics.py mysql && scripts/pull_metrics.py dynamodb
 terraform -chdir=terraform destroy
 ```
 
+## Extra experiments (second AWS session)
+
+New endpoints: `GET /customers/{id}/shopping-carts` (all backends) and, with `DEBUG_ENDPOINTS=true`, `GET/POST /debug/pool`, `GET /debug/mysql-status` and `POST /debug/consistency-probe`. `ID_MODE=random|counter` picks how DynamoDB cart ids are generated.
+
+```bash
+docker compose up -d --build                     # adds :8084 = DynamoDB Local with ID_MODE=counter
+python3 tests/ramp_test.py http://localhost:8081 out.json --label mysql --pool-variants 10,40
+python3 tests/create_burst.py http://localhost:8084 out.json --label counter
+python3 tests/probe_test.py http://localhost:8082 out.json --iterations 500
+python3 tests/history_test.py http://localhost:8082 out.json --label dynamodb
+scripts/extra_session.sh                          # AWS: apply, all experiments in the VPC, metrics
+terraform -chdir=terraform destroy
+.venv/bin/python analysis/extra_analysis.py       # -> analysis/extra_tables.md, screenshots/extra/*.png
+.venv/bin/python scripts/plot_metrics.py metrics/extra/mysql screenshots/extra/cloudwatch_mysql
+.venv/bin/python scripts/plot_metrics.py metrics/extra/dynamodb screenshots/extra/cloudwatch_dynamodb
+```
+
+`scripts/extra_session_resume.sh` is the second half of that script; I needed it when the lab credentials expired mid-run.
+
 ## Analysis (local, after destroy)
 
 ```bash

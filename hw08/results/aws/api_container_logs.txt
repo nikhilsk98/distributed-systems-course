@@ -1,0 +1,5 @@
+04:34:42 92bd36eb 2026/11/16 04:34:42 mysql pool: max_open=20 max_idle=10 max_lifetime=5m0s max_idle_time=1m0s
+04:34:42 92bd36eb 2026/11/16 04:34:42 starting with DB_BACKEND=mysql DDB_CONSISTENT_READ=false
+04:34:42 92bd36eb 2026/11/16 04:34:42 mysql: schema applied, ready
+04:38:21 0d0e7fba 2026/11/16 04:38:21 starting with DB_BACKEND=memory DDB_CONSISTENT_READ=false
+04:41:15 02ada569 2026/11/16 04:41:15 starting with DB_BACKEND=dynamodb DDB_CONSISTENT_READ=false

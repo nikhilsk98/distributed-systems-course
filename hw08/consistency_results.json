@@ -1,0 +1,364 @@
+{
+  "summary": "Run from a Fargate task in the same VPC as the API (us-east-1). DynamoDB with eventually consistent reads: 0 stale reads out of 1240 reads issued immediately after a write (a few ms after the write was acknowledged; estimated from the ~3-5 ms client round trip, not measured directly), and 0 backwards reads out of 800 reads polled while 10 clients were writing to the same cart. Strongly consistent reads and MySQL (the control) also showed 0 stale reads. Lost updates across all concurrent rounds, both databases, both modes: 0. Because nothing was stale, there is no time-to-consistency to report (every first read was already consistent). The local DynamoDB Local runs are not counted: it is a single node and cannot be stale by construction.",
+  "method": {
+    "create_then_get": "POST cart, immediately GET it; stale = 404. If stale, poll every 5 ms up to 2 s.",
+    "add_then_get": "POST 1 unit of a product, immediately GET; stale = quantity below what we wrote.",
+    "concurrent": "10 writer threads x 3 adds to one cart released by a barrier, 1 reader polling 20 times during the burst. Checks lost updates (strong read total vs expected 30) and reads whose total goes down (regressions).",
+    "modes": "eventual = header X-Consistent-Read: false (DynamoDB ConsistentRead=false); strong = X-Consistent-Read: true. MySQL ignores the header."
+  },
+  "totals": {
+    "mysql": {
+      "requests": 1870,
+      "eventual": {
+        "reads_immediately_after_write": 210,
+        "stale_reads": 0,
+        "reads_polled_during_concurrent_writes": 200,
+        "reader_regressions": 0,
+        "lost_update_units": 0,
+        "errors": 0
+      },
+      "strong": {
+        "reads_immediately_after_write": 210,
+        "stale_reads": 0,
+        "reads_polled_during_concurrent_writes": 200,
+        "reader_regressions": 0,
+        "lost_update_units": 0,
+        "errors": 0
+      }
+    },
+    "dynamodb": {
+      "requests": 1870,
+      "eventual": {
+        "reads_immediately_after_write": 210,
+        "stale_reads": 0,
+        "reads_polled_during_concurrent_writes": 200,
+        "reader_regressions": 0,
+        "lost_update_units": 0,
+        "errors": 0
+      },
+      "strong": {
+        "reads_immediately_after_write": 210,
+        "stale_reads": 0,
+        "reads_polled_during_concurrent_writes": 200,
+        "reader_regressions": 0,
+        "lost_update_units": 0,
+        "errors": 0
+      }
+    },
+    "dynamodb_extended": {
+      "requests": 7190,
+      "eventual": {
+        "reads_immediately_after_write": 1030,
+        "stale_reads": 0,
+        "reads_polled_during_concurrent_writes": 600,
+        "reader_regressions": 0,
+        "lost_update_units": 0,
+        "errors": 0
+      },
+      "strong": {
+        "reads_immediately_after_write": 1030,
+        "stale_reads": 0,
+        "reads_polled_during_concurrent_writes": 600,
+        "reader_regressions": 0,
+        "lost_update_units": 0,
+        "errors": 0
+      }
+    }
+  },
+  "runs": {
+    "mysql": {
+      "backend": "mysql",
+      "started_at": "2026-11-16T04:36:21+00:00",
+      "scenarios": {
+        "create_then_get": {
+          "eventual": {
+            "iterations": 100,
+            "stale_reads": 0,
+            "stale_rate_pct": 0.0,
+            "never_converged": 0,
+            "errors": 0,
+            "requests": 200,
+            "time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "seconds": 0.77
+          },
+          "strong": {
+            "iterations": 100,
+            "stale_reads": 0,
+            "stale_rate_pct": 0.0,
+            "never_converged": 0,
+            "errors": 0,
+            "requests": 200,
+            "time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "seconds": 0.62
+          }
+        },
+        "add_then_get": {
+          "eventual": {
+            "iterations": 100,
+            "stale_reads": 0,
+            "stale_rate_pct": 0.0,
+            "never_converged": 0,
+            "errors": 0,
+            "requests": 205,
+            "time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "seconds": 1.03
+          },
+          "strong": {
+            "iterations": 100,
+            "stale_reads": 0,
+            "stale_rate_pct": 0.0,
+            "never_converged": 0,
+            "errors": 0,
+            "requests": 205,
+            "time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "seconds": 1.05
+          }
+        },
+        "concurrent": {
+          "eventual": {
+            "rounds": 10,
+            "writers_per_round": 10,
+            "adds_per_writer": 3,
+            "lost_update_rounds": 0,
+            "lost_units": 0,
+            "reader_regressions": 0,
+            "stale_final_reads": 0,
+            "final_read_time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "errors": 0,
+            "requests": 530,
+            "seconds": 0.98
+          },
+          "strong": {
+            "rounds": 10,
+            "writers_per_round": 10,
+            "adds_per_writer": 3,
+            "lost_update_rounds": 0,
+            "lost_units": 0,
+            "reader_regressions": 0,
+            "stale_final_reads": 0,
+            "final_read_time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "errors": 0,
+            "requests": 530,
+            "seconds": 0.91
+          }
+        }
+      },
+      "finished_at": "2026-11-16T04:36:27+00:00",
+      "total_requests": 1870
+    },
+    "dynamodb": {
+      "backend": "dynamodb",
+      "started_at": "2026-11-16T04:42:38+00:00",
+      "scenarios": {
+        "create_then_get": {
+          "eventual": {
+            "iterations": 100,
+            "stale_reads": 0,
+            "stale_rate_pct": 0.0,
+            "never_converged": 0,
+            "errors": 0,
+            "requests": 200,
+            "time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "seconds": 0.76
+          },
+          "strong": {
+            "iterations": 100,
+            "stale_reads": 0,
+            "stale_rate_pct": 0.0,
+            "never_converged": 0,
+            "errors": 0,
+            "requests": 200,
+            "time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "seconds": 0.8
+          }
+        },
+        "add_then_get": {
+          "eventual": {
+            "iterations": 100,
+            "stale_reads": 0,
+            "stale_rate_pct": 0.0,
+            "never_converged": 0,
+            "errors": 0,
+            "requests": 205,
+            "time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "seconds": 0.8
+          },
+          "strong": {
+            "iterations": 100,
+            "stale_reads": 0,
+            "stale_rate_pct": 0.0,
+            "never_converged": 0,
+            "errors": 0,
+            "requests": 205,
+            "time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "seconds": 0.79
+          }
+        },
+        "concurrent": {
+          "eventual": {
+            "rounds": 10,
+            "writers_per_round": 10,
+            "adds_per_writer": 3,
+            "lost_update_rounds": 0,
+            "lost_units": 0,
+            "reader_regressions": 0,
+            "stale_final_reads": 0,
+            "final_read_time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "errors": 0,
+            "requests": 530,
+            "seconds": 1.39
+          },
+          "strong": {
+            "rounds": 10,
+            "writers_per_round": 10,
+            "adds_per_writer": 3,
+            "lost_update_rounds": 0,
+            "lost_units": 0,
+            "reader_regressions": 0,
+            "stale_final_reads": 0,
+            "final_read_time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "errors": 0,
+            "requests": 530,
+            "seconds": 1.5
+          }
+        }
+      },
+      "finished_at": "2026-11-16T04:42:44+00:00",
+      "total_requests": 1870
+    },
+    "dynamodb_extended": {
+      "backend": "dynamodb-extended",
+      "started_at": "2026-11-16T04:43:52+00:00",
+      "scenarios": {
+        "create_then_get": {
+          "eventual": {
+            "iterations": 500,
+            "stale_reads": 0,
+            "stale_rate_pct": 0.0,
+            "never_converged": 0,
+            "errors": 0,
+            "requests": 1000,
+            "time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "seconds": 3.54
+          },
+          "strong": {
+            "iterations": 500,
+            "stale_reads": 0,
+            "stale_rate_pct": 0.0,
+            "never_converged": 0,
+            "errors": 0,
+            "requests": 1000,
+            "time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "seconds": 3.36
+          }
+        },
+        "add_then_get": {
+          "eventual": {
+            "iterations": 500,
+            "stale_reads": 0,
+            "stale_rate_pct": 0.0,
+            "never_converged": 0,
+            "errors": 0,
+            "requests": 1005,
+            "time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "seconds": 4.51
+          },
+          "strong": {
+            "iterations": 500,
+            "stale_reads": 0,
+            "stale_rate_pct": 0.0,
+            "never_converged": 0,
+            "errors": 0,
+            "requests": 1005,
+            "time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "seconds": 3.81
+          }
+        },
+        "concurrent": {
+          "eventual": {
+            "rounds": 30,
+            "writers_per_round": 10,
+            "adds_per_writer": 3,
+            "lost_update_rounds": 0,
+            "lost_units": 0,
+            "reader_regressions": 0,
+            "stale_final_reads": 0,
+            "final_read_time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "errors": 0,
+            "requests": 1590,
+            "seconds": 4.07
+          },
+          "strong": {
+            "rounds": 30,
+            "writers_per_round": 10,
+            "adds_per_writer": 3,
+            "lost_update_rounds": 0,
+            "lost_units": 0,
+            "reader_regressions": 0,
+            "stale_final_reads": 0,
+            "final_read_time_to_consistent": {
+              "max_ms": null,
+              "avg_ms": null
+            },
+            "errors": 0,
+            "requests": 1590,
+            "seconds": 4.21
+          }
+        }
+      },
+      "finished_at": "2026-11-16T04:44:16+00:00",
+      "total_requests": 7190
+    }
+  }
+}

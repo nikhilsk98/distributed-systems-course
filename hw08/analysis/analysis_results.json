@@ -1,0 +1,178 @@
+{
+  "source": "combined_results.json",
+  "percentile_method": "linear interpolation",
+  "overall": {
+    "mysql": {
+      "count": 150,
+      "avg_ms": 5.136586666666669,
+      "p50_ms": 3.6845,
+      "p95_ms": 8.211350000000001,
+      "p99_ms": 18.0265799999999,
+      "min_ms": 2.394,
+      "max_ms": 56.952,
+      "success_rate_pct": 100.0
+    },
+    "dynamodb": {
+      "count": 150,
+      "avg_ms": 4.792793333333332,
+      "p50_ms": 4.4475,
+      "p95_ms": 6.022650000000002,
+      "p99_ms": 8.52679999999998,
+      "min_ms": 2.249,
+      "max_ms": 95.476,
+      "success_rate_pct": 100.0
+    }
+  },
+  "per_operation": {
+    "mysql": {
+      "create_cart": {
+        "count": 50,
+        "avg_ms": 4.350819999999998,
+        "p50_ms": 3.6845,
+        "p95_ms": 6.309249999999997,
+        "p99_ms": 17.562059999999978,
+        "min_ms": 3.396,
+        "max_ms": 23.445,
+        "success_rate_pct": 100.0
+      },
+      "add_items": {
+        "count": 50,
+        "avg_ms": 8.461600000000002,
+        "p50_ms": 7.1985,
+        "p95_ms": 9.862749999999998,
+        "p99_ms": 35.115149999999915,
+        "min_ms": 6.849,
+        "max_ms": 56.952,
+        "success_rate_pct": 100.0
+      },
+      "get_cart": {
+        "count": 50,
+        "avg_ms": 2.597340000000001,
+        "p50_ms": 2.5615,
+        "p95_ms": 2.89205,
+        "p99_ms": 3.232159999999999,
+        "min_ms": 2.394,
+        "max_ms": 3.436,
+        "success_rate_pct": 100.0
+      }
+    },
+    "dynamodb": {
+      "create_cart": {
+        "count": 50,
+        "avg_ms": 6.416039999999999,
+        "p50_ms": 4.4605,
+        "p95_ms": 6.220099999999999,
+        "p99_ms": 51.96693999999982,
+        "min_ms": 3.999,
+        "max_ms": 95.476,
+        "success_rate_pct": 100.0
+      },
+      "add_items": {
+        "count": 50,
+        "avg_ms": 4.8836200000000005,
+        "p50_ms": 4.6445,
+        "p95_ms": 6.1165999999999965,
+        "p99_ms": 8.526799999999996,
+        "min_ms": 4.244,
+        "max_ms": 9.644,
+        "success_rate_pct": 100.0
+      },
+      "get_cart": {
+        "count": 50,
+        "avg_ms": 3.0787199999999997,
+        "p50_ms": 2.7800000000000002,
+        "p95_ms": 5.391499999999997,
+        "p99_ms": 6.467609999999999,
+        "min_ms": 2.249,
+        "max_ms": 6.816,
+        "success_rate_pct": 100.0
+      }
+    }
+  },
+  "comparison_table": [
+    {
+      "metric": "Avg Response Time (ms)",
+      "mysql": "5.14",
+      "dynamodb": "4.79",
+      "winner": "DynamoDB",
+      "margin": "0.34 ms (6.7% lower)"
+    },
+    {
+      "metric": "P50 Response Time (ms)",
+      "mysql": "3.68",
+      "dynamodb": "4.45",
+      "winner": "MySQL (RDS)",
+      "margin": "0.76 ms (17.2% lower)"
+    },
+    {
+      "metric": "P95 Response Time (ms)",
+      "mysql": "8.21",
+      "dynamodb": "6.02",
+      "winner": "DynamoDB",
+      "margin": "2.19 ms (26.7% lower)"
+    },
+    {
+      "metric": "P99 Response Time (ms)",
+      "mysql": "18.03",
+      "dynamodb": "8.53",
+      "winner": "DynamoDB",
+      "margin": "9.50 ms (52.7% lower)"
+    },
+    {
+      "metric": "Success Rate (%)",
+      "mysql": "100.0",
+      "dynamodb": "100.0",
+      "winner": "Tie",
+      "margin": "0"
+    },
+    {
+      "metric": "Total Operations",
+      "mysql": "150",
+      "dynamodb": "150",
+      "winner": "",
+      "margin": ""
+    }
+  ],
+  "operation_table": [
+    {
+      "operation": "CREATE_CART",
+      "mysql_avg_ms": "4.35",
+      "dynamodb_avg_ms": "6.42",
+      "faster_by": "MySQL by 2.07 ms (32.2%)"
+    },
+    {
+      "operation": "ADD_ITEMS",
+      "mysql_avg_ms": "8.46",
+      "dynamodb_avg_ms": "4.88",
+      "faster_by": "DynamoDB by 3.58 ms (42.3%)"
+    },
+    {
+      "operation": "GET_CART",
+      "mysql_avg_ms": "2.60",
+      "dynamodb_avg_ms": "3.08",
+      "faster_by": "MySQL by 0.48 ms (15.6%)"
+    }
+  ],
+  "overall_excluding_first_request": {
+    "mysql": {
+      "count": 149,
+      "avg_ms": 5.013711409395977,
+      "p50_ms": 3.676,
+      "p95_ms": 8.049599999999998,
+      "p99_ms": 11.93196000000001,
+      "min_ms": 2.394,
+      "max_ms": 56.952,
+      "success_rate_pct": 100.0
+    },
+    "dynamodb": {
+      "count": 149,
+      "avg_ms": 4.184181208053691,
+      "p50_ms": 4.446,
+      "p95_ms": 5.909599999999999,
+      "p99_ms": 7.100960000000006,
+      "min_ms": 2.249,
+      "max_ms": 9.644,
+      "success_rate_pct": 100.0
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# Tiny image that just carries the two stdlib-only test scripts, so they can
+# run as a one-off Fargate task inside the VPC next to the API.
+FROM python:3.12-alpine
+WORKDIR /tests
+COPY tests/load_test.py tests/consistency_test.py ./
+ENTRYPOINT ["python3", "-u"]

@@ -1,0 +1,6 @@
+*
+!src/
+!db/
+!tests/
+src/server
+**/__pycache__

@@ -1,0 +1,44 @@
+{
+  "MetricDataResults": [
+    {
+      "Id": "throttled_getitem",
+      "Label": "GetItem ThrottledRequests",
+      "Timestamps": [],
+      "Values": [],
+      "StatusCode": "Complete"
+    },
+    {
+      "Id": "throttled_putitem",
+      "Label": "PutItem ThrottledRequests",
+      "Timestamps": [],
+      "Values": [],
+      "StatusCode": "Complete"
+    },
+    {
+      "Id": "throttled_updateitem",
+      "Label": "UpdateItem ThrottledRequests",
+      "Timestamps": [],
+      "Values": [],
+      "StatusCode": "Complete"
+    },
+    {
+      "Id": "read_throttle_events",
+      "Label": "ReadThrottleEvents",
+      "Timestamps": [],
+      "Values": [],
+      "StatusCode": "Complete"
+    },
+    {
+      "Id": "write_throttle_events",
+      "Label": "WriteThrottleEvents",
+      "Timestamps": [],
+      "Values": [],
+      "StatusCode": "Complete"
+    }
+  ],
+  "Messages": [],
+  "_window": {
+    "start": "2026-11-16T04:38:24+00:00",
+    "end": "2026-11-16T04:49:55+00:00"
+  }
+}

@@ -1,0 +1,43 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+
+# OS
+.DS_Store
+
+# Terraform state, plugins, and variable files (may hold IPs/secrets)
+.terraform/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+tfplan
+*.tfplan
+*.tfvars
+*.tfvars.json
+crash.log
+
+# Secrets and credentials
+.env
+.env.*
+*.pem
+*.key
+.aws/
+credentials
+
+# Build artifacts
+/server
+src/server
+*.exe
+*.zip
+*.tar.gz
+dist/
+build/
+
+# Course handout kept locally
+ASSIGNMENT.md

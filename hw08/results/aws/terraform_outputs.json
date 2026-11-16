@@ -1,0 +1,18 @@
+{
+ "db_backend": "dynamodb",
+ "dynamodb_table_name": "hw08-shopping-carts",
+ "ecr_repository_url": "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-cart-api",
+ "ecr_runner_repository_url": "719602427292.dkr.ecr.us-east-1.amazonaws.com/hw08-test-runner",
+ "ecs_cluster_name": "hw08-carts-cluster",
+ "ecs_security_group_id": "sg-020a4fb1b41c4c2a9",
+ "ecs_service_name": "hw08-carts",
+ "least_privilege_task_policy_json": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [\n    {\n      \"Sid\": \"CartTableItemAccess\",\n      \"Effect\": \"Allow\",\n      \"Action\": [\n        \"dynamodb:UpdateItem\",\n        \"dynamodb:PutItem\",\n        \"dynamodb:GetItem\"\n      ],\n      \"Resource\": \"arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts\"\n    },\n    {\n      \"Sid\": \"CartTableHealthCheck\",\n      \"Effect\": \"Allow\",\n      \"Action\": \"dynamodb:DescribeTable\",\n      \"Resource\": \"arn:aws:dynamodb:us-east-1:719602427292:table/hw08-shopping-carts\"\n    }\n  ]\n}",
+ "log_group_name": "/ecs/hw08-carts",
+ "public_subnet_ids": [
+  "subnet-0908d914c0d31944b",
+  "subnet-010d549a0cc15cbef"
+ ],
+ "rds_endpoint": "hw08-mysql.ctnuaei1kh9m.us-east-1.rds.amazonaws.com:3306",
+ "rds_identifier": "hw08-mysql",
+ "runner_task_family": "hw08-carts-runner"
+}

@@ -1,0 +1,19 @@
+$ python analysis/verify.py
+HW8 STEP III - Part 0: pre-analysis data verification
+run at 2026-11-16T04:52:25+00:00
+
+Source files:
+  mysql_test_results.json      total=150  create_cart=50  add_items=50  get_cart=50  success=150/150  [OK]
+                               first=2026-11-16T04:35:20.541Z  last=2026-11-16T04:35:21.327Z
+  dynamodb_test_results.json   total=150  create_cart=50  add_items=50  get_cart=50  success=150/150  [OK]
+                               first=2026-11-16T04:41:42.969Z  last=2026-11-16T04:41:43.704Z
+
+combined_results.json (re-read from disk):
+  all records                  total=300
+  database == mysql            total=150  create_cart=50  add_items=50  get_cart=50  success=150/150  [OK]
+                               first=2026-11-16T04:35:20.541Z  last=2026-11-16T04:35:21.327Z
+  database == dynamodb         total=150  create_cart=50  add_items=50  get_cart=50  success=150/150  [OK]
+                               first=2026-11-16T04:41:42.969Z  last=2026-11-16T04:41:43.704Z
+
+Field check: every record has exactly operation, response_time, success, status_code, timestamp (+ database in combined)
+Verification PASSED - both datasets have 150 operations (50/50/50) and identical schemas

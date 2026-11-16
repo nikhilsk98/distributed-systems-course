@@ -1,0 +1,51 @@
+# Local test bed: everything here runs on my laptop for free.
+# One image, three containers that differ only in DB_BACKEND.
+#   http://localhost:8081  -> mysql
+#   http://localhost:8082  -> dynamodb (DynamoDB Local)
+#   http://localhost:8083  -> memory (HW5-style)
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpw-local
+      MYSQL_DATABASE: carts
+      MYSQL_USER: cartapp
+      MYSQL_PASSWORD: cartapp-local
+    ports: ["3307:3306"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-prootpw-local"]
+      interval: 3s
+      retries: 30
+
+  dynamodb:
+    image: amazon/dynamodb-local:latest
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+    ports: ["8000:8000"]
+
+  app-mysql:
+    build: { context: ., dockerfile: src/Dockerfile }
+    environment:
+      DB_BACKEND: mysql
+      DB_HOST: mysql
+      DB_USER: cartapp
+      DB_PASSWORD: cartapp-local
+      DB_NAME: carts
+    ports: ["8081:8080"]
+    depends_on: [mysql]
+
+  app-dynamodb:
+    build: { context: ., dockerfile: src/Dockerfile }
+    environment:
+      DB_BACKEND: dynamodb
+      DDB_ENDPOINT: http://dynamodb:8000
+      DDB_TABLE: shopping-carts
+      DDB_CREATE_TABLE: "true"
+      AWS_REGION: us-east-1
+    ports: ["8082:8080"]
+    depends_on: [dynamodb]
+
+  app-memory:
+    build: { context: ., dockerfile: src/Dockerfile }
+    environment:
+      DB_BACKEND: memory
+    ports: ["8083:8080"]

@@ -1,0 +1,98 @@
+{
+  "backend": "mysql",
+  "started_at": "2026-11-16T04:12:46+00:00",
+  "scenarios": {
+    "create_then_get": {
+      "eventual": {
+        "iterations": 100,
+        "stale_reads": 0,
+        "stale_rate_pct": 0.0,
+        "never_converged": 0,
+        "errors": 0,
+        "requests": 200,
+        "time_to_consistent": {
+          "max_ms": null,
+          "avg_ms": null
+        },
+        "seconds": 0.13
+      },
+      "strong": {
+        "iterations": 100,
+        "stale_reads": 0,
+        "stale_rate_pct": 0.0,
+        "never_converged": 0,
+        "errors": 0,
+        "requests": 200,
+        "time_to_consistent": {
+          "max_ms": null,
+          "avg_ms": null
+        },
+        "seconds": 0.11
+      }
+    },
+    "add_then_get": {
+      "eventual": {
+        "iterations": 100,
+        "stale_reads": 0,
+        "stale_rate_pct": 0.0,
+        "never_converged": 0,
+        "errors": 0,
+        "requests": 205,
+        "time_to_consistent": {
+          "max_ms": null,
+          "avg_ms": null
+        },
+        "seconds": 0.13
+      },
+      "strong": {
+        "iterations": 100,
+        "stale_reads": 0,
+        "stale_rate_pct": 0.0,
+        "never_converged": 0,
+        "errors": 0,
+        "requests": 205,
+        "time_to_consistent": {
+          "max_ms": null,
+          "avg_ms": null
+        },
+        "seconds": 0.13
+      }
+    },
+    "concurrent": {
+      "eventual": {
+        "rounds": 10,
+        "writers_per_round": 10,
+        "adds_per_writer": 3,
+        "lost_update_rounds": 0,
+        "lost_units": 0,
+        "reader_regressions": 0,
+        "stale_final_reads": 0,
+        "final_read_time_to_consistent": {
+          "max_ms": null,
+          "avg_ms": null
+        },
+        "errors": 0,
+        "requests": 530,
+        "seconds": 0.28
+      },
+      "strong": {
+        "rounds": 10,
+        "writers_per_round": 10,
+        "adds_per_writer": 3,
+        "lost_update_rounds": 0,
+        "lost_units": 0,
+        "reader_regressions": 0,
+        "stale_final_reads": 0,
+        "final_read_time_to_consistent": {
+          "max_ms": null,
+          "avg_ms": null
+        },
+        "errors": 0,
+        "requests": 530,
+        "seconds": 0.28
+      }
+    }
+  },
+  "finished_at": "2026-11-16T04:12:47+00:00",
+  "total_requests": 1870
+}

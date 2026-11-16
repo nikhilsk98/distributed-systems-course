@@ -1,0 +1,41 @@
+{
+  "note": "local docker-compose run, laptop numbers; compare 1 vs 50 items only",
+  "results": {
+    "mysql": {
+      "1_items": {
+        "median_ms": 0.241,
+        "p95_ms": 0.285,
+        "response_bytes": 165
+      },
+      "50_items": {
+        "median_ms": 0.273,
+        "p95_ms": 0.295,
+        "response_bytes": 1677
+      }
+    },
+    "dynamodb": {
+      "1_items": {
+        "median_ms": 0.433,
+        "p95_ms": 0.63,
+        "response_bytes": 178
+      },
+      "50_items": {
+        "median_ms": 0.501,
+        "p95_ms": 0.587,
+        "response_bytes": 1689
+      }
+    },
+    "memory": {
+      "1_items": {
+        "median_ms": 0.154,
+        "p95_ms": 0.23,
+        "response_bytes": 172
+      },
+      "50_items": {
+        "median_ms": 0.153,
+        "p95_ms": 0.17,
+        "response_bytes": 1683
+      }
+    }
+  }
+}

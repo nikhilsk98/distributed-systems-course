@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"net/url"
@@ -128,11 +129,21 @@ func (c *Client) send(p Peer, key string, e store.Entry) error {
 	if err != nil {
 		return err
 	}
-	resp.Body.Close()
+	drain(resp)
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("status %d", resp.StatusCode)
 	}
 	return nil
+}
+
+// drain reads the rest of the body before closing it. Go only puts a
+// connection back in the keep-alive pool if the body was read to EOF;
+// otherwise every call opens a new TCP connection. On EC2 that churn
+// (thousands of TIME_WAIT sockets, reused ports) made SYNs get dropped
+// and replication calls hit the 2 s timeout.
+func drain(resp *http.Response) {
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
 }
 
 // ReadQuorum asks every peer in peers (the caller picks R-1 of them) for its
@@ -179,7 +190,7 @@ func (c *Client) fetch(p Peer, key string) (ReadResp, error) {
 	if err != nil {
 		return rr, err
 	}
-	defer resp.Body.Close()
+	defer drain(resp)
 	if resp.StatusCode != http.StatusOK {
 		return rr, fmt.Errorf("status %d", resp.StatusCode)
 	}
@@ -200,7 +211,7 @@ func (c *Client) Broadcast(peers []Peer, path string, body []byte) int {
 				log.Printf("broadcast %s to %s: %v", path, p.ID, err)
 				return
 			}
-			resp.Body.Close()
+			drain(resp)
 			if resp.StatusCode == http.StatusOK {
 				ok.Add(1)
 			}

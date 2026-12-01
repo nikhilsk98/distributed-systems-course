@@ -15,6 +15,7 @@ internal/store      map + RWMutex, apply-if-newer
 internal/version    (counter, node) versions, LWW tie-break
 internal/cluster    sequential replication loop, parallel quorum read, broadcast
 internal/api        HTTP handlers for all three roles
+internal/api/cluster_test.go  section D tests on 5 in-process nodes (go test ./...)
 tests/integration   cluster tests (build tag: integration)
 deploy/             docker compose: LF on :8081-8085, leaderless on :8091-8095
 terraform/          6 x t3.micro, default VPC, fixed private IPs

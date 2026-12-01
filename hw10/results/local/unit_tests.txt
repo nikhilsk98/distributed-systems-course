@@ -1,0 +1,6 @@
+?   	hw10/kv/cmd/kvnode	[no test files]
+?   	hw10/kv/cmd/loadtest	[no test files]
+ok  	hw10/kv/internal/api	11.781s
+ok  	hw10/kv/internal/cluster	0.839s
+ok  	hw10/kv/internal/store	0.552s
+ok  	hw10/kv/internal/version	0.437s

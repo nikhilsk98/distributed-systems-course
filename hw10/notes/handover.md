@@ -13,9 +13,9 @@ You're picking up my replicated KV store. One Go binary, `kvnode`, plays three r
 
 | W | acks the client waits for | latency formula | expected | measured on AWS |
 |---|---|---|---|---|
-| 1 | leader only | 0 | ~0 ms | see report |
-| 3 | leader + 2 followers | 100 + 200 + 100 | 400 ms | see report |
-| 5 | leader + 4 followers | 4×100 + 3×200 | 1000 ms | see report |
+| 1 | leader only | 0 | ~0 ms | 1 ms |
+| 3 | leader + 2 followers | 100 + 200 + 100 | 400 ms | 404 ms |
+| 5 | leader + 4 followers | 4×100 + 3×200 | 1000 ms | 1007 ms |
 
 A follower that gets `/set` answers **421** with `{"leader": LEADER_URL}`.
 
@@ -41,7 +41,28 @@ A follower that gets `/set` answers **421** with `{"leader": LEADER_URL}`.
 
 - **Draining response bodies (`cluster.drain`).** This was the one real bug I hit on AWS. At first `send` called `resp.Body.Close()` without reading the body. Go only puts a connection back in the keep-alive pool once the body has been read to EOF, so every replication opened a brand-new TCP connection. Locally it didn't matter. On EC2 the leader built up about 3,900 TIME_WAIT sockets and 18,920 SYN retransmits, new connects to followers stalled, and writes hit the 2 s timeout and returned 503. The kernel log later showed the real mechanism: `nf_conntrack: table full, dropping packet`. Docker loads netfilter connection tracking, and on a 1 GiB t3.micro the table holds only **7,680** entries. Every new connection, plus each TIME_WAIT for its timeout, takes a slot. Once the table is full, every new SYN is dropped, SSH included. Two fixes: reading to EOF before closing (connection reuse, so almost no churn), and `aws_common.sh` raising `nf_conntrack_max` to 524,288 with a 10 s TIME_WAIT conntrack timeout. The failing first attempt is kept in `results/aws/attempt1_before_keepalive_fix.log`.
 
-- **Admission control (`Server.inflight`).** This is a buffered channel used as a semaphore with 800 slots. `handleSet` takes a slot before writing, and the replication goroutine gives it back when the *whole* loop is done, background tail included. Why: with W=1 the client is acked in about 1 ms, so a closed-loop client can push about 660 writes/s. Each write leaves behind a 1 s, 4-RPC background loop. On AWS the backlog grew without bound, and the t3.micro leader stalled completely (even SSH timed out), so I had to reboot it. With the cap, the leader applies backpressure: write latency rises instead of the node dying. `/health` reports `inflight_replications`, and the matrix script waits for it to reach 0 before `/reset`.
+- **Admission control (`Server.inflight`), the 800-slot cap.** This is a buffered channel used as a semaphore with `MAX_INFLIGHT` = 800 slots.
+  - *Who takes and releases it:* `handleSet` takes a slot **before** `WriteNew`. The replication goroutine releases it through the `finished` callback once the *whole* loop is done, background tail included (and also after a 503).
+  - *What happens when it's full:* the `s.inflight <- struct{}{}` send **blocks**, so the new write waits in its handler for a slot. Nothing is rejected, dropped or skipped. Every write that gets a slot runs the full loop to all 4 peers, and every write that's waiting eventually gets one. So the cap can't make a follower permanently miss an update, and apply-if-newer is unchanged. The cost is client latency: the W=1/90% write p99 went to 660 ms because clients were queueing for slots.
+  - *Why I added it:* with W=1 the client is acked in about 1 ms, so 32 closed-loop workers can push about 800 writes/s. Each write leaves behind a 1 s, 4-RPC background loop, so the backlog grew without bound and the t3.micro leader stalled completely (even SSH timed out).
+  - *Why 800:* the cap is roughly the steady-state backlog the leader can carry (about 800 writes/s × about 1 s per loop). It keeps sockets and goroutines bounded while barely slowing the other configs. Those never come close to 800 in flight, because W=5 and W=3 writes hold their client for most of the loop.
+  - *Proof:* `TestAdmissionCapBlocksAndLosesNothing` (`internal/api/cluster_test.go`) sends 200 W=1 writes from 20 goroutines through a 2-slot cap. In-flight never exceeds 2, the writes take about 5 s (so they really waited), and all 4 followers end with exactly the leader's latest version of every key, with 0 background failures.
+  - *What can still lose an update on a follower:* a peer call that errors or times out after the ack (`background_failures` in `/health`). There's no retry, read-repair or anti-entropy, and that's unrelated to the cap. Retrying with the same version would be safe, because apply-if-newer makes it idempotent.
+  - *Ops:* `/health` reports `inflight_replications`, and the matrix script waits for it to reach 0 before `/reset`. An alternative design is to shed load (return 503 when full), which keeps latency low but makes clients retry. I chose blocking because it never loses or rejects a write.
+
+## 3a. What went wrong on AWS and how I fixed it
+
+Neither problem showed up on my laptop. Both only appeared on real EC2 under sustained load.
+
+**1. 503s from connection churn and a full conntrack table (first attempt).**
+- *Symptom:* W=5 writes returned 503 after about 2 s, or took 2-4 s. The runs had errors even though every node was up.
+- *Why:* `send()` called `resp.Body.Close()` without reading the body. Go's HTTP client only returns a connection to the keep-alive pool once the body has been read to EOF, so every replication RPC opened a **new TCP connection**. The leader built up about 3,900 TIME_WAIT sockets and 18,920 SYN retransmits. The kernel log showed the real limit: `nf_conntrack: table full, dropping packet`. Docker loads netfilter connection tracking, and on a 1 GiB t3.micro that table holds only **7,680** entries. Every new connection, plus every TIME_WAIT for its timeout, takes a slot. Once the table is full, new SYNs are silently dropped, the replicate call hits the 2 s `PEER_TIMEOUT`, the W-th ack never arrives, and `Replicate` signals `ErrNoQuorum`, which becomes a 503.
+- *Fix:* `cluster.drain()` reads the body to EOF, then closes it, so connections get reused and churn drops to almost nothing. `aws_common.sh` also raises `nf_conntrack_max` to 524,288 and sets the TIME_WAIT conntrack timeout to 10 s as a safety margin. The re-run had 0 errors. The evidence is in `results/aws/attempt1_before_keepalive_fix.log`.
+
+**2. The leader hung during W=1 at 90% writes (unbounded background replication backlog).**
+- *Symptom:* partway through `lf_w1r5_wr90` the leader stopped answering everything, SSH included. A reboot didn't bring it back. I had to stop and start the instance, which gave it a new public IP, so I updated `bin/public_ips`. The aborted run had 239 errors and writes up to 5 s (`results/aws/overload_lf_w1r5_wr90_no_admission_control.json`).
+- *Why:* W=1 acks the client after the local write alone, so a worker is free again in about 1 ms and the leader takes writes at hundreds per second. But each acked write still owes a **1 s background loop of 4 sequential RPCs**. Arrivals (about 800 writes/s) times duration (about 1 s) means about 800 or more concurrent loops at steady state, and nothing bounded it. There were thousands of goroutines and sockets, the conntrack table filled again, and memory and CPU on the 1 GiB burstable instance ran out. "Fast" W=1 just moved the replication work off the client's clock onto the leader.
+- *Fix:* the 800-slot admission control described in section 2. A write now waits for a slot instead of piling onto the backlog, so overload shows up as backpressure (write p99 of 660 ms) rather than a dead node, and nothing gets dropped. I added `scripts/aws_resume.sh` to re-run only the missing runs. The 7 runs completed before the incident were kept, because they never got close to 800 in flight, so the cap would not have changed them.
 
 ## 3. Failures
 - **A follower dies in the middle of a W=5 write.** Its replicate call errors or times out, so only 4 acks are possible, and the client gets **503**. But the leader, and the followers before the dead one, *already applied* the value. There is no rollback, so a "failed" write can still become visible. That's the classic ambiguity: 503 means "not guaranteed", not "didn't happen". Real systems fix this with idempotent retries or a commit/2PC step.
@@ -64,6 +85,8 @@ A follower that gets `/set` answers **421** with `{"leader": LEADER_URL}`.
 | Env config, roles | `cmd/kvnode/main.go` |
 | Load generator, Zipf + recency buffer, CSV log | `cmd/loadtest/main.go` |
 | Staleness (strict and window), plots, tables | `analysis/plot.py`: `staleness`, `main` |
+| Section D tests, in-process (5 real nodes over HTTP, spec delays) | `internal/api/cluster_test.go` |
+| Admission cap: blocks, loses nothing | `internal/api/cluster_test.go`: `TestAdmissionCapBlocksAndLosesNothing` |
 | Integration tests (consistency, local_read window, leaderless window) | `tests/integration/integration_test.go` |
 | Unit tests | `internal/*/*_test.go` |
 | AWS infra | `terraform/main.tf`, `scripts/aws_*.sh` |

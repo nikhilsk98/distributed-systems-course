@@ -1,0 +1,25 @@
+# Terraform
+.terraform/
+terraform.tfstate*
+*.tfvars
+*.tfplan
+# keys and secrets
+*.pem
+id_*
+.env
+.aws/
+credentials
+# python
+.venv/
+__pycache__/
+# build output
+bin/
+/kvnode
+/loadtest
+*.test
+*.tar
+*.tar.gz
+# raw logs (gzipped copies are committed when small)
+results/**/*.csv
+*.log
+.DS_Store

@@ -1,0 +1,47 @@
+# Generated layout: 5 nodes, host ports 8091-8095.
+services:
+  ll1:
+    image: hw10-kvnode:latest
+    build: ..
+    ports: ["8091:8080"]
+    environment:
+      NODE_ID: n1
+      ROLE: leaderless
+      PEERS: "n2=http://ll2:8080,n3=http://ll3:8080,n4=http://ll4:8080,n5=http://ll5:8080"
+    restart: unless-stopped
+  ll2:
+    image: hw10-kvnode:latest
+    build: ..
+    ports: ["8092:8080"]
+    environment:
+      NODE_ID: n2
+      ROLE: leaderless
+      PEERS: "n1=http://ll1:8080,n3=http://ll3:8080,n4=http://ll4:8080,n5=http://ll5:8080"
+    restart: unless-stopped
+  ll3:
+    image: hw10-kvnode:latest
+    build: ..
+    ports: ["8093:8080"]
+    environment:
+      NODE_ID: n3
+      ROLE: leaderless
+      PEERS: "n1=http://ll1:8080,n2=http://ll2:8080,n4=http://ll4:8080,n5=http://ll5:8080"
+    restart: unless-stopped
+  ll4:
+    image: hw10-kvnode:latest
+    build: ..
+    ports: ["8094:8080"]
+    environment:
+      NODE_ID: n4
+      ROLE: leaderless
+      PEERS: "n1=http://ll1:8080,n2=http://ll2:8080,n3=http://ll3:8080,n5=http://ll5:8080"
+    restart: unless-stopped
+  ll5:
+    image: hw10-kvnode:latest
+    build: ..
+    ports: ["8095:8080"]
+    environment:
+      NODE_ID: n5
+      ROLE: leaderless
+      PEERS: "n1=http://ll1:8080,n2=http://ll2:8080,n3=http://ll3:8080,n4=http://ll4:8080"
+    restart: unless-stopped

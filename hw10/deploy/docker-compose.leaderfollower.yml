@@ -1,0 +1,51 @@
+# Generated layout: 5 nodes, host ports 8081-8085.
+services:
+  lf1:
+    image: hw10-kvnode:latest
+    build: ..
+    ports: ["8081:8080"]
+    environment:
+      NODE_ID: n1
+      ROLE: leader
+      PEERS: "n2=http://lf2:8080,n3=http://lf3:8080,n4=http://lf4:8080,n5=http://lf5:8080"
+    restart: unless-stopped
+  lf2:
+    image: hw10-kvnode:latest
+    build: ..
+    ports: ["8082:8080"]
+    environment:
+      NODE_ID: n2
+      ROLE: follower
+      PEERS: "n1=http://lf1:8080,n3=http://lf3:8080,n4=http://lf4:8080,n5=http://lf5:8080"
+      LEADER_URL: http://lf1:8080
+    restart: unless-stopped
+  lf3:
+    image: hw10-kvnode:latest
+    build: ..
+    ports: ["8083:8080"]
+    environment:
+      NODE_ID: n3
+      ROLE: follower
+      PEERS: "n1=http://lf1:8080,n2=http://lf2:8080,n4=http://lf4:8080,n5=http://lf5:8080"
+      LEADER_URL: http://lf1:8080
+    restart: unless-stopped
+  lf4:
+    image: hw10-kvnode:latest
+    build: ..
+    ports: ["8084:8080"]
+    environment:
+      NODE_ID: n4
+      ROLE: follower
+      PEERS: "n1=http://lf1:8080,n2=http://lf2:8080,n3=http://lf3:8080,n5=http://lf5:8080"
+      LEADER_URL: http://lf1:8080
+    restart: unless-stopped
+  lf5:
+    image: hw10-kvnode:latest
+    build: ..
+    ports: ["8085:8080"]
+    environment:
+      NODE_ID: n5
+      ROLE: follower
+      PEERS: "n1=http://lf1:8080,n2=http://lf2:8080,n3=http://lf3:8080,n4=http://lf4:8080"
+      LEADER_URL: http://lf1:8080
+    restart: unless-stopped

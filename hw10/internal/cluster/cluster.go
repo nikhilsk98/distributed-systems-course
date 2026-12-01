@@ -84,10 +84,14 @@ func NewClient(timeout, coordDelay time.Duration) *Client {
 // returned channel receives exactly one value: nil as soon as w acks exist,
 // or ErrNoQuorum once it is clear w cannot be reached. The loop keeps going
 // after that in the same goroutine, so the remaining peers still get the
-// update (with the same delays) after the client has its answer.
-func (c *Client) Replicate(key string, e store.Entry, peers []Peer, w int) <-chan error {
+// update (with the same delays) after the client has its answer. finished
+// (may be nil) runs when the whole loop is over.
+func (c *Client) Replicate(key string, e store.Entry, peers []Peer, w int, finished func()) <-chan error {
 	done := make(chan error, 1)
 	go func() {
+		if finished != nil {
+			defer finished()
+		}
 		acks, signalled := 1, false
 		signal := func(err error) {
 			if !signalled {

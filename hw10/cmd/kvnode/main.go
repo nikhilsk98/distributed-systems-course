@@ -8,6 +8,7 @@
 //	PEERS       comma-separated id=url list of the OTHER nodes
 //	LEADER_URL  followers only, returned with 421 on /set
 //	W, R        initial quorum sizes (default W=N, R=1)
+//	MAX_INFLIGHT  cap on concurrent replication loops (default 800)
 package main
 
 import (
@@ -73,6 +74,8 @@ func main() {
 		Timeout:    envDur("PEER_TIMEOUT", 2*time.Second),
 		W:          envInt("W", n),
 		R:          envInt("R", 1),
+
+		MaxInflight: envInt("MAX_INFLIGHT", 800),
 	}
 	port := env("PORT", "8080")
 	s := api.New(cfg)

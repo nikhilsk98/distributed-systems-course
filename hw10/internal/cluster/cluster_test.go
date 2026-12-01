@@ -63,7 +63,7 @@ func TestReplicateW1ReturnsImmediately(t *testing.T) {
 	p := fakePeer(t, 50*time.Millisecond, nil, &hits)
 	c := NewClient(time.Second, 10*time.Millisecond)
 	start := time.Now()
-	if err := <-c.Replicate("k", entry(1, "a"), []Peer{{"n2", p.URL}, {"n3", p.URL}}, 1); err != nil {
+	if err := <-c.Replicate("k", entry(1, "a"), []Peer{{"n2", p.URL}, {"n3", p.URL}}, 1, nil); err != nil {
 		t.Fatal(err)
 	}
 	if d := time.Since(start); d > 20*time.Millisecond {
@@ -82,7 +82,7 @@ func TestReplicateWaitsForW(t *testing.T) {
 	peers := []Peer{{"n2", p.URL}, {"n3", p.URL}, {"n4", p.URL}, {"n5", p.URL}}
 	start := time.Now()
 	// W=3: two peer acks, one coordinator sleep between them: 30+20+30 = 80ms.
-	if err := <-c.Replicate("k", entry(1, "a"), peers, 3); err != nil {
+	if err := <-c.Replicate("k", entry(1, "a"), peers, 3, nil); err != nil {
 		t.Fatal(err)
 	}
 	if d := time.Since(start); d < 75*time.Millisecond || d > 150*time.Millisecond {
@@ -94,11 +94,11 @@ func TestReplicateNoQuorumWithDeadPeers(t *testing.T) {
 	ok := fakePeer(t, 0, nil, nil)
 	c := NewClient(200*time.Millisecond, 0)
 	peers := []Peer{{"n2", ok.URL}, deadPeer(t), deadPeer(t), deadPeer(t)}
-	if err := <-c.Replicate("k", entry(1, "a"), peers, 3); err != ErrNoQuorum {
+	if err := <-c.Replicate("k", entry(1, "a"), peers, 3, nil); err != ErrNoQuorum {
 		t.Fatalf("got %v, want ErrNoQuorum", err)
 	}
 	// W=2 is still reachable with one live peer.
-	if err := <-c.Replicate("k", entry(1, "a"), peers, 2); err != nil {
+	if err := <-c.Replicate("k", entry(1, "a"), peers, 2, nil); err != nil {
 		t.Fatalf("W=2 with one live peer: %v", err)
 	}
 }
@@ -106,7 +106,7 @@ func TestReplicateNoQuorumWithDeadPeers(t *testing.T) {
 func TestReplicateSlowPeerTimesOut(t *testing.T) {
 	slow := fakePeer(t, 300*time.Millisecond, nil, nil)
 	c := NewClient(50*time.Millisecond, 0) // per-call timeout shorter than the peer
-	if err := <-c.Replicate("k", entry(1, "a"), []Peer{{"n2", slow.URL}}, 2); err != ErrNoQuorum {
+	if err := <-c.Replicate("k", entry(1, "a"), []Peer{{"n2", slow.URL}}, 2, nil); err != ErrNoQuorum {
 		t.Fatalf("got %v, want ErrNoQuorum", err)
 	}
 }

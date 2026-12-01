@@ -41,6 +41,13 @@ type Config struct {
 	ReadDelay  time.Duration // node serving /internal/read sleeps this (spec: 50 ms)
 	Timeout    time.Duration // per peer call
 	W, R       int
+
+	// MaxInflight caps how many writes may be replicating at once (including
+	// the background tail after an early ack). When full, new writes wait
+	// for a slot. This is admission control: without it, W=1 acks instantly,
+	// the backlog of 1 s replication loops grows without bound, and the
+	// leader runs out of CPU and memory.
+	MaxInflight int
 }
 
 // Server is one node.
@@ -51,16 +58,23 @@ type Server struct {
 
 	mu   sync.RWMutex
 	w, r int
+
+	inflight chan struct{} // semaphore with MaxInflight slots
 }
 
 func New(cfg Config) *Server {
-	return &Server{
+	s := &Server{
 		cfg:    cfg,
 		store:  store.New(),
 		client: cluster.NewClient(cfg.Timeout, cfg.CoordDelay),
 		w:      cfg.W,
 		r:      cfg.R,
 	}
+	if cfg.MaxInflight <= 0 {
+		cfg.MaxInflight = 1 << 20 // effectively unbounded
+	}
+	s.inflight = make(chan struct{}, cfg.MaxInflight)
+	return s
 }
 
 // N is the cluster size.
@@ -147,12 +161,14 @@ func (s *Server) handleSet(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	need, _ := s.quorum()
+	s.inflight <- struct{}{} // wait for a replication slot (backpressure)
+	release := func() { <-s.inflight }
 
 	// 1+2: assign the version and write locally under one lock (= 1 ack).
 	e := s.store.WriteNew(req.Key, *req.Value, s.cfg.NodeID)
 	// 3+4: sequential replication; wait only until W acks exist.
 	// 5: the loop keeps running in the background for the other peers.
-	if err := <-s.client.Replicate(req.Key, e, s.cfg.Peers, need); err != nil {
+	if err := <-s.client.Replicate(req.Key, e, s.cfg.Peers, need, release); err != nil {
 		errJSON(w, http.StatusServiceUnavailable, err.Error())
 		return
 	}
@@ -282,6 +298,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"node": s.cfg.NodeID, "role": s.cfg.Role, "w": ww, "r": rr, "n": s.N(),
 		"keys": s.store.Len(), "background_failures": s.client.BackgroundFailures.Load(),
+		"inflight_replications": len(s.inflight),
 	})
 }
 

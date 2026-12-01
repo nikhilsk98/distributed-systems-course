@@ -190,7 +190,7 @@ def main(results, figdir):
         present = [c for c in CONFIGS if (c, ratio) in runs]
         if not present:
             continue
-        fig, axes = plt.subplots(3, 2, figsize=(13, 13))
+        fig, axes = plt.subplots(3, 2, figsize=(14, 9.6))
         dist_panel(axes[0, 0], axes[0, 1], {c: runs[(c, ratio)][0].latency_ms.to_numpy() for c in present}, "Read latency")
         dist_panel(axes[1, 0], axes[1, 1],
                    {c: runs[(c, ratio)][1].query("status == 201").latency_ms.to_numpy() for c in present}, "Write latency")
@@ -201,9 +201,9 @@ def main(results, figdir):
             ax.axvspan(0.1, 1200, color="grey", alpha=0.08)
             ax.text(1.0, 0.97, "0-1.2 s replication window", transform=ax.get_xaxis_transform(), ha="left", va="top", fontsize=8)
         axes[0, 0].legend(loc="upper right", fontsize=9)
-        fig.suptitle(f"Write ratio {int(ratio)}%: latency and read/write interval distributions", fontsize=15)
+        fig.suptitle(f"Write ratio {int(ratio)}%: latency and read/write interval distributions", fontsize=14)
         fig.tight_layout(rect=[0, 0, 1, 0.97])
-        fig.savefig(os.path.join(figdir, f"dist_wr{ratio}.png"), dpi=110)
+        fig.savefig(os.path.join(figdir, f"dist_wr{ratio}.png"), dpi=150)
         plt.close(fig)
 
     # Stale reads chart.
@@ -223,19 +223,23 @@ def main(results, figdir):
         a.set_xticks(x, [f"{int(r)}% writes" for r in RATIOS])
         a.grid(axis="y", alpha=0.25)
     ax[1].set_ylim(0, max(1, summary.strict_stale.max() * 1.2))
-    ax[0].legend(fontsize=9)
+    if summary.strict_stale.max() == 0:
+        ax[1].text(0.5, 0.5, "0 strict-stale reads in all runs\n(W + R > N holds for every config)",
+                   transform=ax[1].transAxes, ha="center", va="center", fontsize=12)
+    ax[0].set_ylim(0, 75)
+    ax[0].legend(fontsize=9, ncol=2, loc="upper left")
     fig.tight_layout()
-    fig.savefig(os.path.join(figdir, "stale_reads.png"), dpi=110)
+    fig.savefig(os.path.join(figdir, "stale_reads.png"), dpi=150)
     plt.close(fig)
 
     # Markdown tables for the report.
     def md(df, cols, fmt):
         out = ["| " + " | ".join(h for _, h in cols) + " |", "|" + "---|" * len(cols)]
         for _, row in df.iterrows():
-            out.append("| " + " | ".join(fmt.get(c, "{}").format(row[c]) for c, _ in cols) + " |")
+            out.append("| " + " | ".join(fmt.get(c, "{}").format(row[c] if c not in ("write_pct", "read_errors", "write_errors") else int(row[c])) for c, _ in cols) + " |")
         return "\n".join(out)
 
-    f1 = {"throughput": "{:.0f}", **{k: "{:.1f}" for k in summary.columns if k.startswith(("read_p", "write_p", "read_max", "write_max"))}}
+    f1 = {"throughput": "{:.0f}", **{k: "{:.1f}" for k in summary.columns if k != "write_pct" and k.startswith(("read_p", "write_p", "read_max", "write_max"))}}
     perf = md(summary, [("write_pct", "W%"), ("config", "Config"), ("throughput", "ops/s"), ("read_p50", "R p50"),
                         ("read_p95", "R p95"), ("read_p99", "R p99"), ("read_max", "R max"), ("write_p50", "W p50"),
                         ("write_p95", "W p95"), ("write_p99", "W p99"), ("write_max", "W max"),

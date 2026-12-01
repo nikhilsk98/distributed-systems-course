@@ -17,7 +17,9 @@ start_cluster() {
       [ "$j" = "$i" ] || peers+="n$((j + 1))=http://${PRIV[$j]}:8080,"
     done
     if [ "$mode" = ll ]; then role=leaderless; elif [ "$i" = 0 ]; then role=leader; else role=follower; fi
-    rsh "${PUB[$i]}" "docker rm -f kv >/dev/null 2>&1; docker run -d --name kv --network host --ulimit nofile=65536:65536 \
+    # Docker loads nf_conntrack; its default table on a 1 GiB t3.micro is
+    # small and filled up under load (kernel: "table full, dropping packet").
+    rsh "${PUB[$i]}" "sudo sysctl -qw net.netfilter.nf_conntrack_max=524288 net.netfilter.nf_conntrack_tcp_timeout_time_wait=10 net.ipv4.tcp_tw_reuse=1; docker rm -f kv >/dev/null 2>&1; docker run -d --name kv --network host --ulimit nofile=65536:65536 \
       -e NODE_ID=$id -e ROLE=$role -e PORT=8080 -e PEERS=${peers%,} -e LEADER_URL=http://${PRIV[0]}:8080 hw10-kvnode:amd64 >/dev/null" &
     pids+=($!)
   done

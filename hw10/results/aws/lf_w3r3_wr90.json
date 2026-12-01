@@ -1,0 +1,27 @@
+{
+  "duration_s": 45,
+  "label": "lf_w3r3_wr90",
+  "mode": "lf",
+  "ops": 3942,
+  "read": {
+    "count": 435,
+    "errors": 0,
+    "p50_ms": 51.855231,
+    "p95_ms": 54.493845,
+    "p99_ms": 66.771429,
+    "max_ms": 84.181272,
+    "mean_ms": 52.39506779540228
+  },
+  "read_not_found": 30,
+  "throughput_ops_s": 87.6,
+  "write": {
+    "count": 3507,
+    "errors": 0,
+    "p50_ms": 403.59497,
+    "p95_ms": 405.378206,
+    "p99_ms": 419.299496,
+    "max_ms": 466.038667,
+    "mean_ms": 404.0734628192175
+  },
+  "write_ratio": 0.9
+}

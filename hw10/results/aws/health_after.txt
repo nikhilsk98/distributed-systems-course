@@ -1,0 +1,10 @@
+{"background_failures":0,"inflight_replications":0,"keys":367,"n":5,"node":"n1","r":1,"role":"leaderless","w":5}
+
+{"background_failures":0,"inflight_replications":0,"keys":367,"n":5,"node":"n2","r":1,"role":"leaderless","w":5}
+
+{"background_failures":0,"inflight_replications":0,"keys":367,"n":5,"node":"n3","r":1,"role":"leaderless","w":5}
+
+{"background_failures":0,"inflight_replications":0,"keys":367,"n":5,"node":"n4","r":1,"role":"leaderless","w":5}
+
+{"background_failures":0,"inflight_replications":0,"keys":367,"n":5,"node":"n5","r":1,"role":"leaderless","w":5}
+

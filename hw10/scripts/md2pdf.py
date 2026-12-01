@@ -18,7 +18,7 @@ p, li { margin: 3pt 0; } code { font-family: Menlo, monospace; font-size: 8.8pt;
 pre { background: #f5f5f5; padding: 6px; font-size: 8.5pt; white-space: pre-wrap; }
 table { border-collapse: collapse; font-size: 8.3pt; margin: 6pt 0; width: 100%; page-break-inside: avoid; }
 th, td { border: 1px solid #bbb; padding: 2px 4px; text-align: left; } th { background: #eee; }
-img { max-width: 100%; display: block; margin: 6pt auto; page-break-inside: avoid; }
+img { max-width: 100%; max-height: 4.55in; display: block; margin: 4pt auto; page-break-inside: avoid; }
 .pb { page-break-before: always; }
 """
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"

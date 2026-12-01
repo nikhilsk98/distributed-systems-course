@@ -1,0 +1,36 @@
+waiting for docker on all instances
+shipping image to 5 nodes in parallel
+cluster lf healthy
+=== RUN   TestLeaderFollowerConsistency
+=== RUN   TestLeaderFollowerConsistency/W5_R1
+    integration_test.go:107: set latency with W=5: 1.009s
+=== RUN   TestLeaderFollowerConsistency/W1_R5
+    integration_test.go:107: set latency with W=1: 1ms
+=== RUN   TestLeaderFollowerConsistency/W3_R3
+    integration_test.go:107: set latency with W=3: 404ms
+--- PASS: TestLeaderFollowerConsistency (3.36s)
+    --- PASS: TestLeaderFollowerConsistency/W5_R1 (2.03s)
+    --- PASS: TestLeaderFollowerConsistency/W1_R5 (0.27s)
+    --- PASS: TestLeaderFollowerConsistency/W3_R3 (1.07s)
+=== RUN   TestFollowerRejectsWrite
+--- PASS: TestFollowerRejectsWrite (0.00s)
+=== RUN   TestLocalReadWindow
+=== RUN   TestLocalReadWindow/W5
+    integration_test.go:221: trial 1: ack after 1.025s, converged after 1.058s, stale observations before ack=99 after ack=0
+=== RUN   TestLocalReadWindow/W1
+    integration_test.go:221: trial 1: ack after 2ms, converged after 1.148s, stale observations before ack=0 after ack=75
+--- PASS: TestLocalReadWindow (3.30s)
+    --- PASS: TestLocalReadWindow/W5 (2.05s)
+    --- PASS: TestLocalReadWindow/W1 (1.25s)
+PASS
+bash: line 1: ulimit: open files: cannot modify limit: Operation not permitted
+== lf_w5r1_wr01
+   2758 ops/s  read p50=0.3ms p99=0.7ms  write p50=1008.1ms p99=2607.0ms  errors r=0 w=128
+== lf_w5r1_wr10
+   314 ops/s  read p50=0.3ms p99=0.9ms  write p50=1008.3ms p99=1012.1ms  errors r=0 w=0
+== lf_w5r1_wr50
+   34 ops/s  read p50=0.4ms p99=0.7ms  write p50=2001.3ms p99=3986.2ms  errors r=0 w=539
+== lf_w5r1_wr90
+   31 ops/s  read p50=0.4ms p99=10.0ms  write p50=1009.6ms p99=2722.1ms  errors r=0 w=2
+== lf_w1r5_wr01
+   623 ops/s  read p50=51.7ms p99=55.0ms  write p50=0.6ms p99=1.4ms  errors r=0 w=0

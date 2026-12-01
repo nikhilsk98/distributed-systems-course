@@ -1,0 +1,26 @@
+=== RUN   TestLeaderFollowerConsistency
+=== RUN   TestLeaderFollowerConsistency/W5_R1
+    integration_test.go:107: set latency with W=5: 1.007s
+=== RUN   TestLeaderFollowerConsistency/W1_R5
+    integration_test.go:107: set latency with W=1: 1ms
+=== RUN   TestLeaderFollowerConsistency/W3_R3
+    integration_test.go:107: set latency with W=3: 403ms
+--- PASS: TestLeaderFollowerConsistency (3.35s)
+    --- PASS: TestLeaderFollowerConsistency/W5_R1 (2.02s)
+    --- PASS: TestLeaderFollowerConsistency/W1_R5 (0.26s)
+    --- PASS: TestLeaderFollowerConsistency/W3_R3 (1.07s)
+=== RUN   TestFollowerRejectsWrite
+--- PASS: TestFollowerRejectsWrite (0.01s)
+=== RUN   TestLocalReadWindow
+=== RUN   TestLocalReadWindow/W5
+    integration_test.go:221: trial 1: ack after 1.01s, converged after 1.025s, stale observations before ack=102 after ack=0
+=== RUN   TestLocalReadWindow/W1
+    integration_test.go:221: trial 1: ack after 1ms, converged after 1.175s, stale observations before ack=3 after ack=107
+--- PASS: TestLocalReadWindow (3.20s)
+    --- PASS: TestLocalReadWindow/W5 (2.02s)
+    --- PASS: TestLocalReadWindow/W1 (1.18s)
+PASS
+=== RUN   TestLeaderlessWindow
+    integration_test.go:273: trial 1: coordinator http://172.31.16.12:8080, inconsistent reads during window = 100
+--- PASS: TestLeaderlessWindow (2.05s)
+PASS

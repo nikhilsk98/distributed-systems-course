@@ -1,0 +1,24 @@
+== lf_w5r1_wr01
+   3024 ops/s  read p50=0.3ms p99=2.2ms  write p50=1006.5ms p99=1016.7ms  errors r=0 w=0
+== lf_w5r1_wr10
+   325 ops/s  read p50=1.1ms p99=13.1ms  write p50=1016.9ms p99=1045.6ms  errors r=0 w=0
+== lf_w5r1_wr50
+   64 ops/s  read p50=3.3ms p99=15.9ms  write p50=1024.6ms p99=1045.5ms  errors r=0 w=0
+== lf_w5r1_wr90
+   36 ops/s  read p50=6.8ms p99=20.7ms  write p50=1033.8ms p99=1050.3ms  errors r=0 w=0
+== lf_w1r5_wr01
+   578 ops/s  read p50=55.7ms p99=66.2ms  write p50=2.7ms p99=7.3ms  errors r=0 w=0
+== lf_w1r5_wr10
+   684 ops/s  read p50=51.8ms p99=62.5ms  write p50=0.8ms p99=7.6ms  errors r=0 w=0
+== lf_w1r5_wr50
+   1238 ops/s  read p50=51.0ms p99=53.1ms  write p50=0.4ms p99=1.8ms  errors r=0 w=0
+== lf_w1r5_wr90
+   898 ops/s  read p50=51.5ms p99=57.3ms  write p50=0.6ms p99=865.6ms  errors r=0 w=0
+== lf_w3r3_wr01
+   549 ops/s  read p50=54.2ms p99=65.0ms  write p50=409.6ms p99=421.6ms  errors r=0 w=0
+== lf_w3r3_wr10
+   370 ops/s  read p50=51.8ms p99=60.1ms  write p50=403.3ms p99=421.2ms  errors r=0 w=0
+== lf_w3r3_wr50
+   144 ops/s  read p50=52.3ms p99=62.2ms  write p50=406.1ms p99=433.1ms  errors r=0 w=0
+== lf_w3r3_wr90
+   90 ops/s  read p50=53.6ms p99=75.6ms  write p50=406.8ms p99=434.4ms  errors r=0 w=0

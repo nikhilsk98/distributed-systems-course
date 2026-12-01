@@ -1,0 +1,173 @@
+# HW10: Distributed Databases using Replication
+
+**Nikhil Shivakumar**, CS6650 Building Scalable Distributed Systems, Fall 2026.
+Repo: <https://github.com/nikhilsk98/distributed-systems-course/tree/main/hw10>
+
+## 1. Overview
+
+I built a 5-node in-memory key/value store in Go in two variants: **Leader-Follower** with tunable W/R, run as (5,1), (1,5), and (3,3), and **Leaderless** with W = N = 5 and R = 1. Both use the replication delays from the spec. I tested each with unit tests and with integration tests against live clusters. Then I load-tested all 4 configs at 4 write ratios (16 runs) on six EC2 t3.micro instances in one subnet: 5 DB nodes and an in-VPC load tester. Staleness was computed exactly from per-request logs.
+
+## 2. System design
+
+**One binary, three roles.** `kvnode` reads `NODE_ID`, `ROLE` (leader | follower | leaderless), `PORT`, `PEERS` (an `id=url` list of the other nodes), and `LEADER_URL`. The roles differ only in who accepts `/set`. The store, the replication loop, and the read path are shared code.
+
+**Store and versions.** Each node holds a `map[string]Entry{Value, Version}` behind a `sync.RWMutex`. A version is a pair `(counter, node)` compared lexicographically. Incoming replicated updates are **applied only if strictly newer**. That makes asynchronous, out-of-order, and duplicate replication safe: a key can never move backwards. A coordinator assigns a version with `WriteNew`, which reads the current counter, adds 1, and stores the value under a single lock. In Leader-Follower only the leader writes, so this gives per-key monotonically increasing integers. In Leaderless each coordinator picks *its* local counter + 1, and ties between concurrent coordinators are broken by node id, so every replica converges on the same winner (last-writer-wins). The limit: with truly concurrent writes, the losing update is silently lost. With no vector clocks, we can't detect that two writes were concurrent or keep both as siblings.
+
+**API.** `POST /set {"key","value"}` returns 201 `{"key","version"}`. An empty key or a missing value returns 400, while an empty string value is accepted. `GET /get?key=` returns 200 `{"key","value","version"}` or 404. A follower receiving `/set` returns **421** with the leader URL. Test and ops endpoints are `/local_read` (this node's copy, no coordination), `/config` (sets W/R and broadcasts them to every node, validating 1 ≤ R, W ≤ 5), `/reset` (cluster-wide clear), and `/health`. Internal endpoints are `/internal/replicate`, `/internal/read`, `/internal/config`, and `/internal/reset`.
+
+**Write path (leader, or leaderless coordinator).** (1) Assign the version and (2) write locally, all under the lock. That counts as 1 ack. (3) A single goroutine contacts the peers **sequentially in a fixed order**. Each peer sleeps 100 ms, applies the update, and acks. The coordinator then sleeps 200 ms before the next peer. (4) As soon as W acks exist, the goroutine signals the handler, which returns 201. (5) The same goroutine finishes the remaining peers in the background, still with the sleeps. The expected client-visible latency is:
+
+| W | path to the W-th ack | expected |
+|---|---|---|
+| 1 | local write only | ≈ 0 ms |
+| 3 | 100 + 200 + 100 | ≈ 400 ms |
+| 5 | 4 × 100 + 3 × 200 (no sleep after the last ack) | ≈ 1000 ms |
+
+Leaderless always uses W = 5, so every write takes about 1000 ms. The full replication tail, the time until the last follower has the value, is also about 1000 ms for every W. That tail is the inconsistency window.
+
+**Read path (any node can be the read coordinator).** With R = 1, a node returns its local value with no sleep. With R > 1, it reads locally and queries R-1 randomly chosen other nodes **in parallel** through `/internal/read`. Each of those sleeps 50 ms. It returns the highest version. If fewer than R nodes answer, it returns 503. All three LF configs satisfy W + R > N, so any follower-coordinated read overlaps the acked write set. A **leader**-coordinated quorum read is strictly redundant: the leader already holds every acked value, so the extra peers can only report the same or older versions.
+
+**Error handling.** Every peer call has a 2 s timeout. If W acks become unreachable (a peer errors or times out and too few peers remain), the write returns **503** immediately. Note that the leader and any earlier peers have *already applied* the value. There is no rollback, so 503 means "not guaranteed", not "not written". Background replication failures are logged and counted in `/health`. Quorum reads that collect fewer than R answers return 503. **Admission control.** At most 800 writes may be replicating at once, counting the background tail after an early ack (`MAX_INFLIGHT`). Beyond that, new writes wait for a slot. I added this after the AWS W=1/90% run brought the leader down (see §5).
+
+**AWS discoverability.** Terraform pins private IPs with `cidrhost(subnet_cidr, 10+i)`, so n1 to n5 are `172.31.16.10` to `.14` and the load tester is `.15`. Every `PEERS` list is therefore known before boot and passed to the container as an environment variable. There is no service discovery, load balancer, or registry. The image is built for linux/amd64, copied in with `docker save | gzip | scp`, and loaded on each node in parallel. Switching from Leader-Follower to Leaderless only restarts the containers with a different `ROLE` over SSH.
+
+## 3. Methodology
+
+**Environment.** 6 × t3.micro (2 vCPU burstable, 1 GiB) running Amazon Linux 2023 and Docker with host networking, in one default subnet in us-east-1a. The load generator runs on the sixth instance, so client-to-node RTTs are about 0.2-0.5 ms in-VPC instead of internet latency. SSH is limited to my IP, and port 8080 is open only inside the security group.
+
+**Load generator.** A closed-loop Go client with 32 workers. Each worker picks read or write by the write ratio, sends the request, waits, logs it, and repeats. Routing: in LF, writes go to the leader and reads go to a uniformly random node out of all 5. In Leaderless, both go to a random node. Each run is a 5 s unrecorded warmup and then 45 s measured. Before every run the script calls `/config` and `/reset`, after a 1.5 s pause so the previous run's background replication can drain.
+
+**Key generator, and why it forces same-key reads and writes to cluster in time.** Writes pick keys by Zipf (s = 1.1) over 1,000 keys. Reads, with probability p = 0.7, pick uniformly from a ring buffer of the **K = 20 most recently written keys**, pushed when the write is *sent*. Otherwise they also use Zipf. If writes arrive at rate λ_w, the buffer holds keys written in roughly the last K/λ_w seconds. With λ_w ≈ 30/s (the rate the 1-second W=5 writes allow across 32 workers), K/λ_w ≈ 0.7 s, which sits inside the 0-1.2 s replication window. The Zipf skew adds a second effect: hot keys are written so often that almost any read of them follows a recent write. The bottom row of each distribution figure checks this empirically by plotting the gap from each read back to the latest earlier write of the same key, and from each write forward to the next read.
+
+**Staleness, computed offline from the op log** (start, end, status, and version per request). Because it uses client-side timestamps for every op, it is exact under concurrency:
+
+- **strict_stale**: a read returned version v even though a write to that key with version > v had been **acked before the read started**. This is a violation of reading acked writes. Since W + R > N in every config, the expected count is 0, so this is a correctness check.
+- **window_stale**: not strict, but a write with version > v had **started but not yet been acked** when the read began. These are reads that landed in an inconsistency window.
+
+Both are broken down by follower vs leader (LF) and by non-coordinator vs coordinator (Leaderless). Coordinator here means the node that coordinated the latest write to that key started before the read.
+
+
+**Run parameters.** 32 workers. 5 s warmup and then 45 s measured per run. 16 runs: LF (5,1), (1,5), (3,3) and Leaderless (5,1), each at 1%, 10%, 50%, and 90% writes. 1,000 keys, Zipf s = 1.1, K = 20, p = 0.7, seed 1. Integration tests ran against the AWS cluster from the load-tester instance (`results/aws/tests.txt`) and against the local docker-compose clusters (`results/local/tests.txt`). All of them passed in both places.
+
+## 4. Results
+
+**Tests.** Every unit and integration test passes, locally and on AWS. On AWS the measured single-write latencies were **1 ms (W=1), 404 ms (W=3), and 1007 ms (W=5)**, against the expected 0/400/1000 ms. The local_read window test saw 102 stale or missing follower observations *before* the ack with W=5, and 107 *after* the ack with W=1. With W=1 the followers converged 1.18 s after the write, inside the 1.5 s bound. In the leaderless test, a random coordinator got 100 inconsistent reads from the other nodes during the roughly 1 s write. After the ack, both the coordinator and the other nodes returned the new value.
+
+Figures 1-4 show one write ratio each. Rows: read latency (histogram and CDF), write latency (histogram and CDF), and the read/write interval distributions. All x-axes are log-scale, and the CDF markers are p50 (●), p95 (■), and p99 (▲). In the read panels, the LF W=5 R=1 and Leaderless curves overlap almost perfectly (both are local R=1 reads), as do the W=1 R=5 and W=3 R=3 curves (both pay about 50 ms for the parallel peer reads).
+
+![Figure 1: 1% writes](figures/dist_wr01.png)
+
+![Figure 2: 10% writes](figures/dist_wr10.png)
+
+![Figure 3: 50% writes](figures/dist_wr50.png)
+
+![Figure 4: 90% writes](figures/dist_wr90.png)
+
+![Figure 5: stale reads](figures/stale_reads.png)
+
+**Throughput and latency percentiles (ms), AWS, 45 s per run.** No run had any read or write errors.
+
+| W% | Config | ops/s | R p50 | R p95 | R p99 | R max | W p50 | W p95 | W p99 | W max | R err | W err |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | LF W=1 R=5 | 619 | 51.7 | 54.5 | 64.5 | 93.4 | 0.6 | 1.5 | 7.3 | 19.1 | 0 | 0 |
+| 1 | LF W=3 R=3 | 580 | 51.5 | 52.1 | 52.5 | 58.0 | 403.5 | 404.6 | 404.9 | 405.3 | 0 | 0 |
+| 1 | LF W=5 R=1 | 2973 | 0.3 | 0.5 | 2.9 | 225.3 | 1006.3 | 1012.2 | 1024.0 | 1076.4 | 0 | 0 |
+| 1 | Leaderless W=5 R=1 | 2931 | 0.3 | 0.6 | 2.3 | 51.9 | 1006.3 | 1009.7 | 1026.5 | 1061.6 | 0 | 0 |
+| 10 | LF W=1 R=5 | 684 | 51.6 | 54.0 | 61.7 | 106.0 | 0.5 | 1.3 | 5.8 | 25.2 | 0 | 0 |
+| 10 | LF W=3 R=3 | 368 | 51.6 | 52.1 | 52.4 | 62.1 | 403.3 | 404.3 | 404.7 | 407.7 | 0 | 0 |
+| 10 | LF W=5 R=1 | 317 | 0.3 | 0.6 | 2.1 | 14.6 | 1007.3 | 1011.8 | 1037.1 | 1049.3 | 0 | 0 |
+| 10 | Leaderless W=5 R=1 | 321 | 0.3 | 0.6 | 1.6 | 12.2 | 1006.6 | 1010.1 | 1016.4 | 1042.9 | 0 | 0 |
+| 50 | LF W=1 R=5 | 1220 | 51.5 | 53.0 | 56.7 | 80.3 | 0.5 | 0.9 | 4.1 | 28.5 | 0 | 0 |
+| 50 | LF W=3 R=3 | 142 | 51.8 | 52.4 | 57.1 | 85.8 | 403.6 | 404.8 | 408.2 | 421.6 | 0 | 0 |
+| 50 | LF W=5 R=1 | 65 | 0.4 | 1.5 | 4.5 | 19.2 | 1007.7 | 1012.5 | 1054.8 | 1060.9 | 0 | 0 |
+| 50 | Leaderless W=5 R=1 | 64 | 0.4 | 0.9 | 1.7 | 15.8 | 1006.5 | 1009.2 | 1016.0 | 1047.4 | 0 | 0 |
+| 90 | LF W=1 R=5 | 892 | 51.8 | 54.9 | 63.2 | 90.0 | 3.2 | 77.6 | 660.4 | 696.8 | 0 | 0 |
+| 90 | LF W=3 R=3 | 88 | 51.9 | 54.8 | 68.3 | 84.2 | 403.6 | 405.4 | 419.3 | 466.0 | 0 | 0 |
+| 90 | LF W=5 R=1 | 37 | 0.5 | 1.5 | 6.4 | 8.1 | 1009.3 | 1014.8 | 1022.4 | 1042.3 | 0 | 0 |
+| 90 | Leaderless W=5 R=1 | 37 | 0.4 | 1.3 | 3.8 | 8.5 | 1006.7 | 1010.7 | 1041.9 | 1043.5 | 0 | 0 |
+
+**Stale reads** (strict = acked-write violation; window = read landed in an in-flight write's window). For LF the breakdown is follower vs leader. For Leaderless it is non-coordinator vs coordinator.
+
+| W% | Config | reads | strict | window | window % | breakdown | window on follower/non-coord | window on leader/coord | reads ≤1.2 s after a write % |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | LF W=1 R=5 | 27550 | 0 | 2 | 0.01 | follower | 0 | 2 | 44.0 |
+| 1 | LF W=3 R=3 | 25816 | 0 | 697 | 2.70 | follower | 696 | 1 | 42.9 |
+| 1 | LF W=5 R=1 | 132035 | 0 | 64773 | 49.06 | follower | 64769 | 4 | 83.3 |
+| 1 | Leaderless W=5 R=1 | 130199 | 0 | 61504 | 47.24 | non-coordinator | 58725 | 2779 | 83.3 |
+| 10 | LF W=1 R=5 | 27610 | 0 | 35 | 0.13 | follower | 0 | 35 | 87.0 |
+| 10 | LF W=3 R=3 | 14880 | 0 | 1650 | 11.09 | follower | 1646 | 4 | 83.9 |
+| 10 | LF W=5 R=1 | 12691 | 0 | 6744 | 53.14 | follower | 6737 | 7 | 84.7 |
+| 10 | Leaderless W=5 R=1 | 12888 | 0 | 6770 | 52.53 | non-coordinator | 6459 | 311 | 84.2 |
+| 50 | LF W=1 R=5 | 27555 | 0 | 66 | 0.24 | follower | 0 | 66 | 94.0 |
+| 50 | LF W=3 R=3 | 3220 | 0 | 511 | 15.87 | follower | 511 | 0 | 86.2 |
+| 50 | LF W=5 R=1 | 1463 | 0 | 763 | 52.15 | follower | 748 | 15 | 83.5 |
+| 50 | Leaderless W=5 R=1 | 1426 | 0 | 719 | 50.42 | non-coordinator | 691 | 28 | 85.3 |
+| 90 | LF W=1 R=5 | 3976 | 0 | 469 | 11.80 | follower | 160 | 309 | 94.5 |
+| 90 | LF W=3 R=3 | 435 | 0 | 90 | 20.69 | follower | 89 | 1 | 84.1 |
+| 90 | LF W=5 R=1 | 196 | 0 | 91 | 46.43 | follower | 87 | 4 | 75.5 |
+| 90 | Leaderless W=5 R=1 | 214 | 0 | 125 | 58.41 | non-coordinator | 117 | 8 | 86.9 |
+
+## 5. Analysis
+
+**Where the latencies come from.** Write latency is set entirely by the *sequential* replication loop. Each extra required ack costs one 100 ms replica sleep plus one 200 ms coordinator sleep. That is why the write CDFs are vertical lines at 403 ms (W=3) and 1006 ms (W=5), only 3-6 ms above the model: those few ms are the in-VPC RTTs and JSON handling. With W=1 the client gets its ack after the local write alone (p50 = 0.5 ms). Read latency splits into two clusters. R=1 reads are local, at 0.3 ms p50, which is essentially one in-VPC round trip. R>1 reads cost **max over R-1 parallel peers** of (RTT + 50 ms), so they sit at 51.5-51.9 ms p50 for both R=3 and R=5. Because the peer reads run in parallel, R=5 costs no more than R=3 at the median. What R does change is the tail: the read waits for the *slowest* of R-1 calls, so the more peers, the more chances to hit a slow one. That shows up in the p99 values at 1-10% writes (W=1 R=5 at 64.5/61.7 ms against W=3 R=3 at 52.5/52.4 ms).
+
+**Best Leader-Follower configuration per ratio, and the model check.** With 32 closed-loop workers, throughput ≈ 32 / E[latency], where E[latency] = (1-w)·E[read] + w·E[write]. Plugging in the ideal per-op costs (read 0.3 or 51.6 ms; write 0.5, 403.5, or 1006 ms) predicts both the per-op mean and the measured throughput within about 5% in 15 of 16 runs:
+
+| W% | Config | ideal E[lat] ms | measured E[lat] ms | predicted ops/s (32/E) | measured ops/s |
+|---|---|---|---|---|---|
+| 1 | LF W=5 R=1 | 10.4 | 10.5 | 3054 | 2965 |
+| 1 | LF W=1 R=5 | 51.1 | 51.7 | 619 | 619 |
+| 1 | LF W=3 R=3 | 55.1 | 55.0 | 582 | 580 |
+| 1 | Leaderless | 10.4 | 10.5 | 3057 | 2924 |
+| 1 | **best LF: LF W=5 R=1** | | | | |
+| 10 | LF W=5 R=1 | 100.9 | 101.2 | 316 | 314 |
+| 10 | LF W=1 R=5 | 46.5 | 46.9 | 682 | 683 |
+| 10 | LF W=3 R=3 | 86.8 | 86.8 | 369 | 368 |
+| 10 | Leaderless | 100.9 | 101.0 | 317 | 318 |
+| 10 | **best LF: LF W=1 R=5** | | | | |
+| 50 | LF W=5 R=1 | 503.1 | 504.8 | 63 | 65 |
+| 50 | LF W=1 R=5 | 26.1 | 26.1 | 1224 | 1220 |
+| 50 | LF W=3 R=3 | 227.6 | 227.8 | 140 | 142 |
+| 50 | Leaderless | 503.1 | 503.6 | 64 | 64 |
+| 50 | **best LF: LF W=1 R=5** | | | | |
+| 90 | LF W=5 R=1 | 905.4 | 908.9 | 35 | 36 |
+| 90 | LF W=1 R=5 | 5.6 | 36.3 | 882 | 888 |
+| 90 | LF W=3 R=3 | 368.3 | 368.9 | 87 | 88 |
+| 90 | Leaderless | 905.4 | 907.0 | 35 | 37 |
+| 90 | **best LF: LF W=1 R=5** | | | | |
+
+Setting the two lines equal, W=5 R=1 and W=1 R=5 cross at w ≈ 51.4 / (1006 + 51.6 - 0.8) ≈ **4.9% writes**. Below that, (5,1) wins because cheap local reads dominate. Above it, (1,5) wins because it never makes a client wait on replication. **W=3 R=3 is never the latency winner**: it pays the quorum-read cost *and* 400 ms per write. Its value is durability and availability (see below), not speed. So the best config is **(5,1) at 1% writes, and (1,5) at 10%, 50%, and 90% writes**. The one run where the model misses is W=1 R=5 at 90%: predicted 5.6 ms, measured 36.3 ms. There, writes are cheap for the client but *not* for the leader. Every acked write leaves a 1 s background loop of 4 RPCs. At about 800 writes/s the leader is running about 800 of those loops at once, which is a queue at the leader. On the first attempt it had no bound. The 1 GiB t3.micro leader stalled completely (the kernel log showed `nf_conntrack: table full, dropping packet`) and had to be restarted. That aborted run had 239 errors and writes up to 5 s (`results/aws/overload_lf_w1r5_wr90_no_admission_control.json`). With the 800-slot admission control, the overload turns into backpressure instead: the write p99 rises to 660 ms (clients wait for a replication slot), with zero errors. This is the hidden cost of "fast" W=1. Client latency does not show the replication work, but the leader still has to do it, and at high write rates the leader is the bottleneck.
+
+**Durability and availability (CAP).** *W=1* acks before any replica exists. If the leader crashes in the next ~1 s, acked writes are lost, which is a durability failure that W+R>N cannot fix because the overlap guarantee assumes the W copies exist. *W=5* survives any 4 failures for data already written, but a single dead follower makes **every write fail with 503**: you get maximum durability and minimum write availability. *R=5* makes every read fail if any one node is down, and *R=1* keeps reads available on any live node. *(3,3)* tolerates 2 node failures for both reads and writes while keeping W+R>N, and that balance is why majority quorums are the default in real systems. In CAP terms, during a partition the minority side of a (3,3) cluster refuses requests, so it stays consistent and unavailable (CP). (5,1) gives up write availability. (1,5) gives up read availability *and* durability. No configuration elects a new leader, so a leader failure stops all LF writes. Leaderless has no single point of failure for routing, but with W=5 it is just as write-unavailable as LF (5,1) when any node is down.
+
+**Leaderless vs Leader-Follower.** With identical W/R (5,1), the two behave the same on every metric: throughput (2931 vs 2973 ops/s at 1%), read p50 (0.3 ms), write p50 (1006 ms), and window-stale share (47-58% vs 46-53%). That is expected, because the per-write work is identical. The differences are structural. Leaderless spreads write *coordination* over all 5 nodes, so no single node does all the replication work, which is the exact failure mode that took down the LF leader in the W=1 run. It also has no leader to lose. The costs: (1) versions come from five independent counters, so two coordinators writing the same key concurrently can pick the same counter. The node-id tie-break picks one deterministically, and the other update is **silently lost** (LWW). The final health check showed all 5 nodes converged on the same 367 keys, but convergence is not the same as preserving both writes. (2) The coordinator answers its own reads freshly, but the other 4 nodes don't until the loop reaches them. Most leaderless window-stale reads (94-96%) were on non-coordinators. The few on "coordinators" happened because, on hot keys, a *different* node's newer write was in flight.
+
+**Where window-stale reads came from, and why strict-stale was zero.** Window-stale reads were common exactly where R=1 meets a 1 s write: about 50% of all reads in LF (5,1) and Leaderless, and **99.9% of them on followers or non-coordinators**. The leader writes locally *before* replicating, so leader reads are fresh. Why so many? The generator works as designed. 83-87% of reads followed a write to the same key within 1.2 s (last column of the stale table), and the interval histograms put the median read→preceding-write gap between about 1 ms and 100 ms, depending on the config. With Zipf skew, the top keys almost always have a write in flight. In (3,3), the window-stale rate (2.7-21%) is lower because a 3-node read includes the leader with probability 1/5 + 4/5·2/4 = 0.6, and once the leader is in the read set, the highest version wins. In (1,5) every read includes the leader, so window-stale reads are almost zero. The ones that do show up (0.01-0.24%, rising to 11.8% at 90%) are reads that started after the client *sent* a write that the leader had not applied yet (it was still on the wire, or waiting for an admission slot at 90%). **strict_stale = 0 in all 16 runs (≈ 422,000 reads).** This is the correctness check. In every config, W + R > N, and for LF the leader is the version authority, so once a write is acked, any read that starts afterwards must see a version at least that new. For (5,1) the read's own node holds the acked value. For (1,5) and (3,3) the read set intersects the W acked nodes. For Leaderless (5,1) all 5 nodes hold the value at ack time. The integration tests show the other side of this: `local_read` skips the quorum, and it *does* see the window. So the system is consistent for every acked write, and stale only for reads that are concurrent with an unacknowledged write. That is linearizable-looking behaviour for completed operations, without any guarantee for concurrent ones.
+
+**Two engineering problems the measurements exposed.** (1) The first AWS attempt had 503s and 2-4 s writes because `send()` closed response bodies unread. Go then never reuses the connection, so every replication opened a new TCP connection. Combined with the 7,680-entry conntrack table on t3.micro, new SYNs were dropped (18,920 SYN retransmits on the leader). Draining the bodies, and raising `nf_conntrack_max` in the deploy script, fixed it with zero errors. Everything above comes from the re-run. (2) The W=1 overload described above, fixed with admission control. Neither problem showed up locally, which is a good argument for measuring on the real target.
+
+
+## 6. Which database fits which application
+
+- **LF W=5, R=1 (synchronous replication, local reads).** Read-mostly data where every acknowledged write must survive a node loss and any replica may serve reads: product catalogs, user profiles, feature flags, configuration stores, DNS-like lookups. Writes are rare and can afford ~1 s; reads are sub-millisecond from any node and stay correct even with 4 of 5 nodes down.
+- **LF W=1, R=5 (fast writes, quorum reads).** Write-heavy ingestion where a write must not block and losing the last few on a leader crash is tolerable: click/telemetry streams, metrics counters, activity logs, IoT readings. A cheaper real-world variant is W=1 with reads routed to the leader. R=5 is the price of making follower reads correct without waiting on writes, and it is fragile because one dead node blocks reads.
+- **LF W=3, R=3 (majority quorums).** Balanced workloads that need both durability (a write survives 2 failures) and availability (a majority answers reads and writes): shopping carts, order status, session state, account settings. This is the classic Raft/Paxos-style majority point and the one I would pick when unsure.
+- **Leaderless W=5, R=1.** Any-node writes with no single leader to fail over: geo-distributed or always-writable stores where clients write to the nearest node (Dynamo/Cassandra-style) and brief staleness is fine, such as social feeds, "likes", presence, shopping-cart merges with LWW, and caches of derived data. It is a poor fit for anything that needs read-your-writes across nodes during the write, or for concurrent updates to the same key (LWW drops one), so not for bank balances or inventory counters.
+
+## 7. TurboQuant and scalability (condensed; full version in `docs/turboquant_scalability.pdf`)
+
+TurboQuant (Zandieh, Daliri, Hadian, Mirrokni; arXiv:2504.19874; Google Research blog, March 2026) compresses LLM KV-cache vectors online. It applies a random rotation so that every coordinate follows a known concentrated (Beta-like) distribution, then uses a precomputed optimal scalar quantizer, and adds a 1-bit QJL sketch of the residual so that inner products stay unbiased. The paper reports quality neutrality at 3.5 bits per channel and marginal loss at 2.5 bits, KV compression above 5x (the blog headlines about 6x), and MSE distortion within about 2.7x of the information-theoretic lower bound 4^-b. The blog also reports up to 8x faster attention logits at 4-bit versus 32-bit keys on H100. In nearest-neighbour search it beats product quantization on recall, with indexing time near zero. The course concepts it connects to:
+
+- **Bottleneck.** At long context, KV memory, not compute, caps concurrent sequences per GPU, so compressing it is a software way to scale up instead of scaling out.
+- **Data movement.** Decode is memory-bandwidth bound, so fewer bytes per token means faster attention, the same reasoning as shrinking payloads and network hops.
+- **Hotspots.** The rotation spreads outlier channels the way hashing spreads Zipfian keys across shards. My load generator creates exactly that kind of skew on purpose.
+- **Metadata overhead.** Older block quantizers spend 1-2 extra bits per value on per-block constants, much like headers and version stamps. Our (counter, node) per-key versions are small next to their values, but four sequential replication RPCs per write are a large coordination cost.
+- **Statelessness and online operation.** There is no calibration and no global state; each vector is independent, so the work is embarrassingly parallel and indexing is nearly free. PQ's k-means is the expensive "rebalance before serving" step.
+- **Caching.** The KV cache is a memory-for-compute cache, and compression raises its effective capacity.
+- **Accuracy vs cost.** TurboQuant takes bounded, provable error for big gains, just as we chose W/R to trade staleness and durability for latency. The two-stage design is a fast path plus a correction.
+- **Moving state.** Smaller KV state is cheaper to replicate or ship between GPUs and nodes (disaggregated prefill/decode). This HW showed that replication cost scales with replicas × round trips.
+- **Limits.** A proven lower bound tells you when to stop optimizing, the way W+R>N and CAP tell us what no design can beat.
+
+## 8. AI assistance disclosure
+
+I used an AI coding assistant during this assignment. It helped with: scaffolding the Go packages and HTTP handlers, drafting unit and integration tests, the load generator, the Terraform and shell scripts for the AWS session, the Python analysis and plotting script, the Markdown-to-PDF build, and first drafts of the report, the TurboQuant write-up, and the handover notes. I made the design decisions (versioning scheme, early-ack plus background replication, staleness definitions, the key generator), ran and checked every test and measurement, compared the measured latencies against the expected 0/400/1000 ms, verified the TurboQuant numbers against the paper, and reviewed and edited all text. I can explain every part of the code and the analysis.

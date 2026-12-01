@@ -43,5 +43,5 @@ plots:
 	$(PY) analysis/plot.py results/aws report/figures
 
 report:
-	$(PY) scripts/md2pdf.py report/report.md report/report.pdf
+	$(PY) scripts/build_report.py results/aws
 	$(PY) scripts/md2pdf.py docs/turboquant_scalability.md docs/turboquant_scalability.pdf

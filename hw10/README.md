@@ -48,13 +48,15 @@ make venv && .venv/bin/python analysis/plot.py results/local /tmp/figs
 make down
 ```
 
-## Run on AWS (one session, ~25 min of uptime)
+## Run on AWS (one session, about 45 min of uptime)
 
 ```bash
 make aws-up      # terraform apply (key, SG, 6 instances) while the amd64 image builds
 make aws-run     # ship image, LF tests + 12 runs, restart as leaderless, tests + 4 runs, pull results
 make aws-down    # terraform destroy + leftover check (safe to run any time)
-make plots report
+make plots report   # also: .venv/bin/python analysis/model.py results/aws
 ```
+
+If a session gets interrupted, `CONFIGS="1:5" RATIOS="0.90" scripts/aws_resume.sh` re-runs only the missing runs and then the leaderless part. I needed this once, when the leader went down. `aws_common.sh` also raises `nf_conntrack_max` on each node, because the 7,680-entry default on t3.micro drops SYNs under load.
 
 SSH is open only to the caller's IP. Port 8080 is open only inside the security group. The load tester runs on a sixth instance in the same subnet. Each instance shuts itself down (and terminates) after 150 minutes as a safety net.

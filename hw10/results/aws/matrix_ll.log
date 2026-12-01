@@ -1,0 +1,8 @@
+== ll_w5r1_wr01
+   2924 ops/s  read p50=0.3ms p99=2.3ms  write p50=1006.3ms p99=1026.5ms  errors r=0 w=0
+== ll_w5r1_wr10
+   318 ops/s  read p50=0.3ms p99=1.6ms  write p50=1006.6ms p99=1016.3ms  errors r=0 w=0
+== ll_w5r1_wr50
+   64 ops/s  read p50=0.4ms p99=1.7ms  write p50=1006.5ms p99=1015.9ms  errors r=0 w=0
+== ll_w5r1_wr90
+   37 ops/s  read p50=0.4ms p99=3.0ms  write p50=1006.7ms p99=1041.8ms  errors r=0 w=0

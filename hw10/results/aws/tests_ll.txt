@@ -1,0 +1,4 @@
+=== RUN   TestLeaderlessWindow
+    integration_test.go:273: trial 1: coordinator http://172.31.16.12:8080, inconsistent reads during window = 100
+--- PASS: TestLeaderlessWindow (2.05s)
+PASS

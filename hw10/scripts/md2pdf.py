@@ -17,16 +17,21 @@ h3 { font-size: 11.5pt; margin: 10pt 0 3pt; }
 p, li { margin: 3pt 0; } code { font-family: Menlo, monospace; font-size: 8.8pt; background: #f3f3f3; padding: 0 2px; }
 pre { background: #f5f5f5; padding: 6px; font-size: 8.5pt; white-space: pre-wrap; }
 table { border-collapse: collapse; font-size: 8.3pt; margin: 6pt 0; width: 100%; page-break-inside: avoid; }
-th, td { border: 1px solid #bbb; padding: 2px 4px; text-align: left; } th { background: #eee; }
+th, td { border: 1px solid #bbb; padding: 2px 4px; text-align: left; } th { background: #eee; white-space: nowrap; }
 img { max-width: 100%; max-height: 4.55in; display: block; margin: 4pt auto; page-break-inside: avoid; }
 .pb { page-break-before: always; }
+.fig, .keep { page-break-inside: avoid; break-inside: avoid; margin: 8pt 0; }
+.fig img { margin-bottom: 0; }
+.cap { text-align: center; font-size: 9.5pt; font-style: italic; margin: 2pt 0 4pt; }
+.legend { font-size: 8.8pt; margin: 2pt 0; }
+h3 { page-break-after: avoid; break-after: avoid; }
 """
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 
 def main(src, dst):
     text = open(src, encoding="utf-8").read()
-    body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
+    body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists", "md_in_html"])
     html_path = os.path.splitext(os.path.abspath(dst))[0] + ".html"
     base = os.path.dirname(os.path.abspath(src))
     with open(html_path, "w", encoding="utf-8") as f:

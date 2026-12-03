@@ -12,6 +12,7 @@ under concurrency):
                 read landed inside that write's inconsistency window.
 """
 import glob
+import json
 import os
 import re
 import sys
@@ -26,6 +27,7 @@ import pandas as pd
 RATIOS = ["01", "10", "50", "90"]
 CONFIGS = ["lf_w5r1", "lf_w1r5", "lf_w3r3", "ll_w5r1"]
 NAMES = {"lf_w5r1": "LF W=5 R=1", "lf_w1r5": "LF W=1 R=5", "lf_w3r3": "LF W=3 R=3", "ll_w5r1": "Leaderless W=5 R=1"}
+SHORT = {"lf_w5r1": "LF 5/1", "lf_w1r5": "LF 1/5", "lf_w3r3": "LF 3/3", "ll_w5r1": "LL 5/1"}
 COLORS = {"lf_w5r1": "#257de0", "lf_w1r5": "#f47230", "lf_w3r3": "#00b894", "ll_w5r1": "#f2a600"}
 
 
@@ -157,7 +159,9 @@ def main(results, figdir):
         df = load(path)
         reads, gap_next = staleness(df)
         writes = df[df.op == "write"]
-        dur = (df.start_ns.max() - df.start_ns.min()) / 1e9
+        # Throughput = ops / nominal measured window (duration_s in the load
+        # generator's JSON summary, 45 s), the same definition model.py uses.
+        dur = json.load(open(re.sub(r"\.csv(\.gz)?$", ".json", path)))["duration_s"]
         runs[(cfg, ratio)] = (reads, writes, gap_next)
         rl, wl = reads.latency_ms.to_numpy(), writes[writes.status == 201].latency_ms.to_numpy()
         if cfg.startswith("lf"):
@@ -244,11 +248,12 @@ def main(results, figdir):
                         ("read_p95", "R p95"), ("read_p99", "R p99"), ("read_max", "R max"), ("write_p50", "W p50"),
                         ("write_p95", "W p95"), ("write_p99", "W p99"), ("write_max", "W max"),
                         ("read_errors", "R err"), ("write_errors", "W err")], f1)
-    stale = md(summary, [("write_pct", "W%"), ("config", "Config"), ("reads", "reads"), ("strict_stale", "strict"),
-                         ("window_stale", "window"), ("window_stale_pct", "window %"), ("other_kind", "breakdown"),
-                         ("window_stale_other", "window on follower/non-coord"),
-                         ("window_stale_leader_or_coord", "window on leader/coord"),
-                         ("gap_prev_within_1200ms_pct", "reads ≤1.2 s after a write %")],
+    summary["short"] = summary.cfg.map(SHORT)
+    stale = md(summary, [("write_pct", "W%"), ("short", "Config"), ("reads", "Reads"), ("strict_stale", "Strict"),
+                         ("window_stale", "Window"), ("window_stale_pct", "Window %"),
+                         ("window_stale_other", "On follower/non-coord"),
+                         ("window_stale_leader_or_coord", "On leader/coord"),
+                         ("gap_prev_within_1200ms_pct", "Reads ≤1.2 s after write %")],
                {"window_stale_pct": "{:.2f}", "gap_prev_within_1200ms_pct": "{:.1f}"})
     with open(os.path.join(results, "tables.md"), "w") as f:
         f.write("## Throughput and latency (ms)\n\n" + perf + "\n\n## Stale reads\n\n" + stale + "\n")

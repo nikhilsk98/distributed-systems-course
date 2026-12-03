@@ -8,6 +8,7 @@ throughput checks the model. Also prints the analytic model using the
 
 Usage: python analysis/model.py results/aws > results/aws/model.md
 """
+import csv
 import glob
 import json
 import os
@@ -22,6 +23,11 @@ for p in glob.glob(os.path.join(sys.argv[1], "l?_w?r?_wr*.json")):
     cfg = os.path.basename(p).rsplit("_wr", 1)[0]
     rows[(cfg, s["write_ratio"])] = s
 
+# Measured throughput comes from summary.csv (written by plot.py: ops / 45 s
+# measured window) so this table and the percentile table share one source.
+thr = {(r["cfg"], int(r["write_pct"])): float(r["throughput"])
+       for r in csv.DictReader(open(os.path.join(sys.argv[1], "summary.csv")))}
+
 print("| W% | Config | ideal E[lat] ms | measured E[lat] ms | predicted ops/s (32/E) | measured ops/s |")
 print("|---|---|---|---|---|---|")
 for ratio in (0.01, 0.10, 0.50, 0.90):
@@ -35,5 +41,5 @@ for ratio in (0.01, 0.10, 0.50, 0.90):
         meas = (1 - ratio) * s["read"]["mean_ms"] + ratio * s["write"]["mean_ms"]
         if cfg.startswith("lf") and (best is None or meas < best[1]):
             best = (cfg, meas)
-        print(f"| {ratio*100:.0f} | {NAMES[cfg]} | {ideal:.1f} | {meas:.1f} | {32000/meas:.0f} | {s['throughput_ops_s']:.0f} |")
+        print(f"| {ratio*100:.0f} | {NAMES[cfg]} | {ideal:.1f} | {meas:.1f} | {32000/meas:.0f} | {thr[(cfg, round(ratio * 100))]:.0f} |")
     print(f"| {ratio*100:.0f} | **best LF: {NAMES[best[0]]}** | | | | |")

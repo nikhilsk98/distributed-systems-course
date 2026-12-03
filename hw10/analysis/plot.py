@@ -116,21 +116,21 @@ def dist_panel(ax_h, ax_c, data, title, unit="ms"):
     bins = np.logspace(np.log10(lo), np.log10(max(allv.max(), lo * 10)), 60)
     for cfg, d in data.items():
         d = np.clip(d, lo, None)
-        ax_h.hist(d, bins=bins, histtype="step", lw=2, color=COLORS[cfg], label=NAMES[cfg],
+        ax_h.hist(d, bins=bins, histtype="step", lw=1.4, color=COLORS[cfg], label=NAMES[cfg],
                   weights=np.full(len(d), 100.0 / max(len(d), 1)))
         x = np.sort(d)
         y = np.arange(1, len(x) + 1) / len(x)
-        ax_c.plot(x, y, lw=2, color=COLORS[cfg], label=NAMES[cfg])
+        ax_c.plot(x, y, lw=1.4, color=COLORS[cfg], label=NAMES[cfg])
         for q, m in ((50, "o"), (95, "s"), (99, "^")):
-            ax_c.plot(pct(d, q), q / 100, m, ms=8, color=COLORS[cfg], mec="white", mew=1.5)
+            ax_c.plot(pct(d, q), q / 100, m, ms=5, color=COLORS[cfg], mec="white", mew=0.8)
     for ax in (ax_h, ax_c):
         ax.set_xscale("log")
-        ax.set_xlabel(f"{title} ({unit}, log scale)")
         ax.grid(alpha=0.25)
-    ax_h.set_ylabel("% of operations")
-    ax_c.set_ylabel("cumulative fraction")
-    ax_h.set_title(f"{title}: histogram")
-    ax_c.set_title(f"{title}: CDF  (o p50, ■ p95, ▲ p99)")
+    # Units go in the titles (no x-labels) to keep the 3-row figure short.
+    ax_h.set_ylabel("% of ops")
+    ax_c.set_ylabel("CDF")
+    ax_h.set_title(f"{title} histogram ({unit}, log x)")
+    ax_c.set_title(f"{title} CDF ({unit}, log x; ● p50 ■ p95 ▲ p99)")
 
 
 def gap_panel(ax, data, title):
@@ -138,17 +138,18 @@ def gap_panel(ax, data, title):
     bins = np.logspace(-1, 5, 61)  # 0.1 ms .. 100 s
     for cfg, d in data.items():
         d = np.clip(d, 0.1, None)
-        ax.hist(d, bins=bins, histtype="step", lw=2, color=COLORS[cfg], label=NAMES[cfg],
+        ax.hist(d, bins=bins, histtype="step", lw=1.4, color=COLORS[cfg], label=NAMES[cfg],
                 weights=np.full(len(d), 100.0 / max(len(d), 1)))
-        ax.axvline(pct(d, 50), color=COLORS[cfg], ls=":", lw=1.5)
+        ax.axvline(pct(d, 50), color=COLORS[cfg], ls=":", lw=1.2)
     ax.set_xscale("log")
-    ax.set_xlabel("gap (ms, log scale); dotted line = median")
     ax.set_ylabel("% of pairs")
-    ax.set_title(title)
+    ax.set_title(f"{title} (gap ms, log x; dotted = median)")
     ax.grid(alpha=0.25)
 
 
 def main(results, figdir):
+    plt.rcParams.update({"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 7.5,
+                         "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7})
     os.makedirs(figdir, exist_ok=True)
     runs, rows = {}, []
     for path in sorted(glob.glob(os.path.join(results, "*.csv*"))):
@@ -194,7 +195,8 @@ def main(results, figdir):
         present = [c for c in CONFIGS if (c, ratio) in runs]
         if not present:
             continue
-        fig, axes = plt.subplots(3, 2, figsize=(14, 9.6))
+        # Drawn at 9 in wide so text shrinks little when printed at ~7 in.
+        fig, axes = plt.subplots(3, 2, figsize=(9, 3.5))
         dist_panel(axes[0, 0], axes[0, 1], {c: runs[(c, ratio)][0].latency_ms.to_numpy() for c in present}, "Read latency")
         dist_panel(axes[1, 0], axes[1, 1],
                    {c: runs[(c, ratio)][1].query("status == 201").latency_ms.to_numpy() for c in present}, "Write latency")
@@ -203,15 +205,15 @@ def main(results, figdir):
         gap_panel(axes[2, 1], {c: runs[(c, ratio)][2] for c in present}, "Write - next read of same key")
         for ax in axes[2]:
             ax.axvspan(0.1, 1200, color="grey", alpha=0.08)
-            ax.text(1.0, 0.97, "0-1.2 s replication window", transform=ax.get_xaxis_transform(), ha="left", va="top", fontsize=8)
-        axes[0, 0].legend(loc="upper right", fontsize=9)
-        fig.suptitle(f"Write ratio {int(ratio)}%: latency and read/write interval distributions", fontsize=14)
-        fig.tight_layout(rect=[0, 0, 1, 0.97])
-        fig.savefig(os.path.join(figdir, f"dist_wr{ratio}.png"), dpi=150)
+            ax.text(1.0, 0.97, "0-1.2 s replication window", transform=ax.get_xaxis_transform(), ha="left", va="top", fontsize=6.5)
+        axes[0, 0].legend(loc="upper center", fontsize=6.5, ncol=2, handlelength=1.2, columnspacing=0.8)
+        # No suptitle: the report caption under each figure names the write ratio.
+        fig.tight_layout(pad=0.3, h_pad=0.4, w_pad=0.8)
+        fig.savefig(os.path.join(figdir, f"dist_wr{ratio}.png"), dpi=220)
         plt.close(fig)
 
     # Stale reads chart.
-    fig, ax = plt.subplots(1, 2, figsize=(13, 4.2))
+    fig, ax = plt.subplots(1, 2, figsize=(9, 2.9))
     x = np.arange(len(RATIOS))
     width = 0.2
     for i, c in enumerate(CONFIGS):
@@ -229,11 +231,11 @@ def main(results, figdir):
     ax[1].set_ylim(0, max(1, summary.strict_stale.max() * 1.2))
     if summary.strict_stale.max() == 0:
         ax[1].text(0.5, 0.5, "0 strict-stale reads in all runs\n(W + R > N holds for every config)",
-                   transform=ax[1].transAxes, ha="center", va="center", fontsize=12)
+                   transform=ax[1].transAxes, ha="center", va="center", fontsize=8.5)
     ax[0].set_ylim(0, 75)
-    ax[0].legend(fontsize=9, ncol=2, loc="upper left")
+    ax[0].legend(fontsize=6.5, ncol=2, loc="upper left")
     fig.tight_layout()
-    fig.savefig(os.path.join(figdir, "stale_reads.png"), dpi=150)
+    fig.savefig(os.path.join(figdir, "stale_reads.png"), dpi=220)
     plt.close(fig)
 
     # Markdown tables for the report.

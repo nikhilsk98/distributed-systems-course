@@ -1,6 +1,6 @@
 # HW10 spec checklist
 
-Each requirement in the official assignment text, and where it is satisfied. "Report" means `report/report.pdf` (sources in `report/part{1,2,3}.md`).
+Each requirement in the official assignment text, and where it is satisfied. "Report" means `report/hw10_report.pdf` (sources in `report/part{1,2,3}.md`).
 
 ## Part I: Readings
 

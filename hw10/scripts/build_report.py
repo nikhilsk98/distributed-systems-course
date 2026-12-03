@@ -20,4 +20,4 @@ parts = [open(os.path.join(rep, f)).read() for f in ("part1.md", "part2.md", "pa
 text = "\n\n".join(parts).replace("{{PERF}}", perf).replace("{{STALE}}", stale).replace("{{MODEL}}", model)
 open(os.path.join(rep, "report.md"), "w").write(text)
 subprocess.run([sys.executable, os.path.join(here, "md2pdf.py"), os.path.join(rep, "report.md"),
-                os.path.join(rep, "report.pdf")], check=True)
+                os.path.join(rep, "hw10_report.pdf")], check=True)

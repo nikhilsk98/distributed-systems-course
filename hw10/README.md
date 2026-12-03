@@ -5,7 +5,7 @@ A 5-node in-memory key/value store in Go, in two flavours:
 - **Leader-Follower** with configurable W/R: (5,1), (1,5) and (3,3).
 - **Leaderless** with W = N = 5 and R = 1. Any node coordinates writes.
 
-Both come from one binary, `kvnode`, configured by env (`NODE_ID`, `ROLE=leader|follower|leaderless`, `PORT`, `PEERS`, `LEADER_URL`). The report is at [`report/report.pdf`](report/report.pdf). The TurboQuant write-up (Part I) is at [`docs/turboquant_scalability.pdf`](docs/turboquant_scalability.pdf). Interview notes are in [`notes/handover.md`](notes/handover.md).
+Both come from one binary, `kvnode`, configured by env (`NODE_ID`, `ROLE=leader|follower|leaderless`, `PORT`, `PEERS`, `LEADER_URL`). The report is at [`report/hw10_report.pdf`](report/hw10_report.pdf). The TurboQuant write-up (Part I) is at [`docs/turboquant_scalability.pdf`](docs/turboquant_scalability.pdf). Interview notes are in [`notes/handover.md`](notes/handover.md).
 
 ## Layout
 

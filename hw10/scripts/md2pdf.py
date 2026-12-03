@@ -10,14 +10,14 @@ import sys
 import markdown
 
 CSS = """
-@page { size: Letter; margin: 0.7in 0.75in; }
+@page { size: Letter; margin: 0.6in 0.75in; }
 body { font-family: Georgia, 'Times New Roman', serif; font-size: 10.5pt; line-height: 1.38; color: #111; }
 h1 { font-size: 19pt; margin: 0 0 4pt; } h2 { font-size: 14pt; margin: 14pt 0 4pt; border-bottom: 1px solid #ccc; }
 h3 { font-size: 11.5pt; margin: 10pt 0 3pt; }
 p, li { margin: 3pt 0; } code { font-family: Menlo, monospace; font-size: 8.8pt; background: #f3f3f3; padding: 0 2px; }
 pre { background: #f5f5f5; padding: 6px; font-size: 8.5pt; white-space: pre-wrap; }
 table { border-collapse: collapse; font-size: 8.3pt; margin: 6pt 0; width: 100%; page-break-inside: avoid; }
-th, td { border: 1px solid #bbb; padding: 2px 4px; text-align: left; } th { background: #eee; white-space: nowrap; }
+th, td { border: 1px solid #bbb; padding: 1px 4px; text-align: left; } th { background: #eee; white-space: nowrap; }
 img { max-width: 100%; max-height: 4.55in; display: block; margin: 4pt auto; page-break-inside: avoid; }
 .pb { page-break-before: always; }
 .fig, .keep { page-break-inside: avoid; break-inside: avoid; margin: 8pt 0; }
@@ -25,6 +25,13 @@ img { max-width: 100%; max-height: 4.55in; display: block; margin: 4pt auto; pag
 .cap { text-align: center; font-size: 9.5pt; font-style: italic; margin: 2pt 0 4pt; }
 .legend { font-size: 8.8pt; margin: 2pt 0; }
 h3 { page-break-after: avoid; break-after: avoid; }
+.split table { page-break-inside: auto; break-inside: auto; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+.flow { margin: 4pt 0; }
+.flow img { margin: 0 auto; }
+.flow > p:first-child { margin-bottom: 0; break-after: avoid; page-break-after: avoid; break-inside: avoid; }
+.flow .cap { break-before: avoid; page-break-before: avoid; break-after: avoid; page-break-after: avoid; }
+.flow p { orphans: 2; widows: 2; }
 """
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 

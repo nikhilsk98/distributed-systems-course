@@ -38,6 +38,18 @@ func uuid() string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
 }
 
+var (
+	reasonMu sync.Mutex
+	reasons  = map[string]int{}
+)
+
+func fail(reason string) bool {
+	reasonMu.Lock()
+	reasons[reason]++
+	reasonMu.Unlock()
+	return false
+}
+
 type result struct {
 	mu   sync.Mutex
 	lat  []time.Duration
@@ -81,11 +93,37 @@ func do(method, url string, body io.Reader, ct string) (int, []byte, error) {
 	}
 	resp, err := client.Do(req)
 	if err != nil {
+		fail(method + " transport: " + trimErr(err))
 		return 0, nil, err
 	}
 	defer resp.Body.Close()
 	b, err := io.ReadAll(resp.Body)
+	if err != nil {
+		fail(fmt.Sprintf("%s %s read body after %d of %d bytes: %s", method, route(url), len(b), resp.ContentLength, trimErr(err)))
+	} else if resp.StatusCode >= 400 {
+		fail(fmt.Sprintf("%s status %d", method, resp.StatusCode))
+	}
 	return resp.StatusCode, b, err
+}
+
+// route reduces a URL to its route shape, e.g. /albums/{id}/photos.
+func route(url string) string {
+	parts := strings.Split(strings.TrimPrefix(url, *base), "/")
+	for i := range parts {
+		if i >= 2 && parts[i] != "photos" {
+			parts[i] = "{id}"
+		}
+	}
+	return strings.Join(parts, "/")
+}
+
+// trimErr drops the URL so identical failures group together.
+func trimErr(err error) string {
+	s := err.Error()
+	if i := strings.LastIndex(s, ": "); i >= 0 {
+		return s[i+2:]
+	}
+	return s
 }
 
 func putAlbum(id string) bool {
@@ -147,6 +185,12 @@ func run(name string, op func(worker int) bool) {
 	}
 	wg.Wait()
 	r.print(name, time.Since(start))
+	reasonMu.Lock()
+	for k, v := range reasons {
+		fmt.Printf("    error x%d: %s\n", v, k)
+	}
+	clear(reasons)
+	reasonMu.Unlock()
 }
 
 func main() {

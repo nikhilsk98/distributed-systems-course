@@ -491,3 +491,112 @@ func TestHealthDrain(t *testing.T) {
 		t.Fatalf("health did not drain: %s", p.Status)
 	}
 }
+
+func (e *env) staged(pid string) bool {
+	sh := e.st.shard(pid)
+	sh.mu.RLock()
+	defer sh.mu.RUnlock()
+	p, ok := sh.m[pid]
+	return ok && p.Staged
+}
+
+func (e *env) waitMoved(pid string) {
+	e.t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if !e.staged(pid) {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	e.t.Fatalf("photo %s never moved to disk", pid)
+}
+
+func TestStagedLifecycle(t *testing.T) {
+	e := newEnv(t, "", Config{Workers: 2, StageDir: t.TempDir(), MigrateDelay: 100 * time.Millisecond})
+	e.putAlbum("st")
+	data := bytes.Repeat([]byte("staged"), 100000)
+	a := e.upload("st", data)
+	p := e.waitCompleted("st", a.PhotoID)
+	if !e.staged(a.PhotoID) || !fileExists(e.st.finalPathAt(true, "st", a.PhotoID)) {
+		t.Fatal("expected completed photo to be served from the stage dir")
+	}
+	if code, got := e.do("GET", p.URL, nil, ""); code != 200 || !bytes.Equal(got, data) {
+		t.Fatalf("staged url %d", code)
+	}
+	e.waitMoved(a.PhotoID)
+	if fileExists(e.st.finalPathAt(true, "st", a.PhotoID)) || !fileExists(e.st.finalPath("st", a.PhotoID)) {
+		t.Fatal("file not moved to disk")
+	}
+	if code, got := e.do("GET", p.URL, nil, ""); code != 200 || !bytes.Equal(got, data) {
+		t.Fatalf("url after move %d", code)
+	}
+	if code, _ := e.do("DELETE", "/albums/st/photos/"+a.PhotoID, nil, ""); code != 204 {
+		t.Fatal("delete")
+	}
+	e.assertGone("st", a.PhotoID)
+
+	// Delete while the photo is still on the tmpfs, and while it is being moved.
+	for _, wait := range []time.Duration{0, 110 * time.Millisecond} {
+		a := e.upload("st", data)
+		e.waitCompleted("st", a.PhotoID)
+		time.Sleep(wait)
+		if code, _ := e.do("DELETE", "/albums/st/photos/"+a.PhotoID, nil, ""); code != 204 {
+			t.Fatal("delete staged")
+		}
+		time.Sleep(200 * time.Millisecond) // let the mover finish
+		e.assertGone("st", a.PhotoID)
+		for _, f := range []string{e.st.finalPathAt(true, "st", a.PhotoID), e.st.movePath("st", a.PhotoID)} {
+			if fileExists(f) {
+				t.Fatalf("left behind %s", filepath.Base(f))
+			}
+		}
+	}
+}
+
+func TestStageFullFallsBackToDisk(t *testing.T) {
+	e := newEnv(t, "", Config{Workers: 2, StageDir: t.TempDir()})
+	e.putAlbum("full")
+	e.st.stageMu.Lock()
+	e.st.stageInUse = 1 << 62 // pretend the tmpfs is full
+	e.st.stageMu.Unlock()
+	a := e.upload("full", []byte("disk"))
+	e.waitCompleted("full", a.PhotoID)
+	if e.staged(a.PhotoID) || !fileExists(e.st.finalPath("full", a.PhotoID)) {
+		t.Fatal("expected disk fallback")
+	}
+}
+
+func TestStagedRestart(t *testing.T) {
+	dir, stage := t.TempDir(), t.TempDir()
+	e := newEnv(t, dir, Config{Workers: 2, StageDir: stage, MigrateWorkers: -1}) // movers off
+	e.putAlbum("r")
+	a := e.upload("r", []byte("keep"))
+	e.waitCompleted("r", a.PhotoID)
+	b := e.upload("r", []byte("lost"))
+	e.waitCompleted("r", b.PhotoID)
+	os.Remove(e.st.finalPathAt(true, "r", b.PhotoID)) // tmpfs lost this one (reboot)
+	e.close()
+
+	e2 := newEnv(t, dir, Config{Workers: 2, StageDir: stage})
+	e2.waitMoved(a.PhotoID)
+	p := e2.waitCompleted("r", a.PhotoID)
+	if code, got := e2.do("GET", p.URL, nil, ""); code != 200 || string(got) != "keep" {
+		t.Fatalf("recovered url %d %q", code, got)
+	}
+	if _, p := e2.photo("r", b.PhotoID); p.Status != "failed" {
+		t.Fatalf("lost staged file should be failed, got %s", p.Status)
+	}
+}
+
+func TestAccessLog(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "access.log")
+	e := newEnv(t, "", Config{Workers: 1, AccessLog: path})
+	e.putAlbum("log")
+	e.do("GET", "/albums/nope", nil, "")
+	e.close()
+	b, _ := os.ReadFile(path)
+	if !strings.Contains(string(b), "PUT /albums/{id} 201") || !strings.Contains(string(b), "GET /albums/{id} 404") {
+		t.Fatalf("access log: %q", b)
+	}
+}

@@ -4,6 +4,8 @@
 # Tuning knobs (written to /etc/album-store.env): WORKERS HEALTH_DRAIN PERSIST_BATCH PERSIST_INTERVAL_MS GOGC
 # Override instance type for a new instance with INSTANCE_TYPE=...
 # RESET_DATA=1 wipes the data dir before restart (clean state between benchmark runs).
+# STAGE_PCT=50 stages uploads on a tmpfs sized to that % of RAM (movers copy them to disk later).
+# ACCESS_LOG=1 writes a per-request log to /var/lib/album-store/access.log.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export AWS_REGION=us-west-2 AWS_DEFAULT_REGION=us-west-2
@@ -95,16 +97,29 @@ id album-store >/dev/null 2>&1 || useradd --system --home-dir /var/lib/album-sto
 mkdir -p /var/lib/album-store && chown album-store: /var/lib/album-store
 install -m 755 /tmp/album-store /usr/local/bin/album-store
 MEM_MB=\$(awk '/MemTotal/{print int(\$2/1024)}' /proc/meminfo)
+STAGE_PCT=${STAGE_PCT:-0}
+MEMLIMIT_PCT=70
+if [[ \$STAGE_PCT -gt 0 ]]; then
+  mkdir -p /mnt/album-stage
+  if mountpoint -q /mnt/album-stage; then mount -o remount,size=\${STAGE_PCT}% /mnt/album-stage
+  else mount -t tmpfs -o size=\${STAGE_PCT}%,mode=0755 tmpfs /mnt/album-stage; fi
+  grep -q album-stage /etc/fstab || echo "tmpfs /mnt/album-stage tmpfs size=\${STAGE_PCT}%,mode=0755 0 0" >> /etc/fstab
+  sed -i "s|^tmpfs /mnt/album-stage .*|tmpfs /mnt/album-stage tmpfs size=\${STAGE_PCT}%,mode=0755 0 0|" /etc/fstab
+  chown album-store: /mnt/album-stage
+  MEMLIMIT_PCT=\$(( 90 - STAGE_PCT < 20 ? 20 : 90 - STAGE_PCT ))
+fi
 cat > /etc/album-store.env <<ENV
 PUBLIC_BASE_URL=http://$DNS
 DATA_DIR=/var/lib/album-store
 ADDR=:80
-GOMEMLIMIT=\$((MEM_MB*70/100))MiB
+GOMEMLIMIT=\$((MEM_MB*MEMLIMIT_PCT/100))MiB
 GOGC=${GOGC:-100}
 HEALTH_DRAIN=${HEALTH_DRAIN:-true}
 PERSIST_BATCH=${PERSIST_BATCH:-500}
 PERSIST_INTERVAL_MS=${PERSIST_INTERVAL_MS:-10}
 ${WORKERS:+WORKERS=$WORKERS}
+\$( [[ \$STAGE_PCT -gt 0 ]] && echo STAGE_DIR=/mnt/album-stage )
+${ACCESS_LOG:+ACCESS_LOG=/var/lib/album-store/access.log}
 ENV
 cat > /etc/systemd/system/album-store.service <<UNIT
 [Unit]
@@ -125,7 +140,7 @@ UNIT
 sysctl -q -w net.core.somaxconn=65535 net.ipv4.tcp_max_syn_backlog=65535 net.ipv4.ip_local_port_range="1024 65535"
 systemctl daemon-reload
 systemctl enable album-store >/dev/null 2>&1
-if [[ "${RESET_DATA:-}" == 1 ]]; then systemctl stop album-store || true; rm -rf /var/lib/album-store/*; fi
+if [[ "${RESET_DATA:-}" == 1 ]]; then systemctl stop album-store || true; rm -rf /var/lib/album-store/* /mnt/album-stage/* 2>/dev/null; fi
 systemctl restart album-store
 REMOTE
 for i in $(seq 1 30); do curl -sf -m 3 "http://$DNS/health" >/dev/null && break; sleep 1; done

@@ -40,6 +40,13 @@ type Config struct {
 	PersistInterval time.Duration
 	HealthDrain     bool
 	ProcessDelay    time.Duration // test hook: sleep before finalizing a photo
+	// StageDir, when set, is a tmpfs mount. Uploads are written there (if it
+	// has room) so the accept and complete path never waits on EBS; a mover
+	// copies completed photos to DataDir in the background.
+	StageDir       string
+	MigrateWorkers int           // movers from StageDir to disk (default 2; <0 disables)
+	MigrateDelay   time.Duration // test hook: sleep before moving a photo to disk
+	AccessLog      string        // optional path for a per-request access log
 }
 
 // Album is an album record plus its per-album sequence counter.
@@ -60,6 +67,7 @@ type Photo struct {
 	ID, AlbumID string
 	Seq         int64
 	Status      string
+	Staged      bool // file currently lives in StageDir
 	CreatedAt   int64
 }
 
@@ -71,6 +79,7 @@ type shard struct {
 type job struct {
 	albumID, photoID string
 	queued           time.Time
+	staged           bool // the upload was written to StageDir
 }
 
 
@@ -99,6 +108,11 @@ type Store struct {
 
 	stop chan struct{}
 	wwg  sync.WaitGroup
+
+	stageMu    sync.Mutex
+	stageInUse int64 // bytes reserved by uploads currently streaming to StageDir
+	moves      chan job
+	access     *accessLog
 	pwg  sync.WaitGroup
 }
 
@@ -159,9 +173,29 @@ CREATE INDEX IF NOT EXISTS idx_photos_album ON photos(album_id);`); err != nil {
 		s.wwg.Add(1)
 		go s.worker()
 	}
+	if cfg.StageDir != "" {
+		if cfg.MigrateWorkers == 0 {
+			cfg.MigrateWorkers = 2
+			s.cfg.MigrateWorkers = 2
+		}
+		s.moves = make(chan job, 100000)
+		for i := 0; i < cfg.MigrateWorkers; i++ {
+			s.wwg.Add(1)
+			go s.mover()
+		}
+		s.recoverStaged()
+	}
+	if cfg.AccessLog != "" {
+		if s.access, err = openAccessLog(cfg.AccessLog); err != nil {
+			db.Close()
+			return nil, err
+		}
+	}
 	for _, p := range rec {
-		if fileExists(s.tmpPath(p.AlbumID, p.ID)) || fileExists(s.finalPath(p.AlbumID, p.ID)) {
-			s.enqueue(job{p.AlbumID, p.ID, time.Now()})
+		staged := s.stagedFileExists(p.AlbumID, p.ID)
+		if staged || fileExists(s.tmpPath(p.AlbumID, p.ID)) || fileExists(s.finalPath(p.AlbumID, p.ID)) {
+			p.Staged = staged
+			s.enqueue(job{p.AlbumID, p.ID, time.Now(), staged})
 		} else {
 			sh := s.shard(p.ID)
 			sh.mu.Lock()
@@ -218,6 +252,9 @@ func (s *Store) Close() error {
 	s.wwg.Wait()
 	close(s.pstop)
 	s.pwg.Wait()
+	if s.access != nil {
+		s.access.close()
+	}
 	return s.db.Close()
 }
 
@@ -325,11 +362,11 @@ func (s *Store) ListJSON() []byte {
 
 // AddPhoto assigns the next seq for the album and records the photo as
 // processing. The tmp file must already be on disk.
-func (s *Store) AddPhoto(a *Album, photoID string) int64 {
+func (s *Store) AddPhoto(a *Album, photoID string, staged bool) int64 {
 	a.seqMu.Lock()
 	a.seq++
 	seq := a.seq
-	p := &Photo{ID: photoID, AlbumID: a.ID, Seq: seq, Status: StatusProcessing, CreatedAt: time.Now().UnixNano()}
+	p := &Photo{ID: photoID, AlbumID: a.ID, Seq: seq, Status: StatusProcessing, CreatedAt: time.Now().UnixNano(), Staged: staged}
 	sh := s.shard(photoID)
 	sh.mu.Lock()
 	sh.m[photoID] = p
@@ -337,7 +374,7 @@ func (s *Store) AddPhoto(a *Album, photoID string) int64 {
 	a.seqMu.Unlock()
 	s.persistPhoto(photoID)
 	s.persistAlbum(a.ID)
-	s.enqueue(job{a.ID, photoID, time.Now()})
+	s.enqueue(job{a.ID, photoID, time.Now(), staged})
 	return seq
 }
 
@@ -368,14 +405,18 @@ func (s *Store) DeletePhoto(albumID, photoID string) bool {
 	}
 	delete(sh.m, photoID)
 	sh.mu.Unlock()
-	os.Remove(s.tmpPath(albumID, photoID))
-	os.Remove(s.finalPath(albumID, photoID))
+	s.removeFiles(albumID, photoID)
 	s.persistPhoto(photoID)
 	return true
 }
 
 func (s *Store) ensureDir(a *Album) error {
-	a.dirOnce.Do(func() { a.dirErr = os.MkdirAll(s.albumDir(a.ID), 0o755) })
+	a.dirOnce.Do(func() {
+		a.dirErr = os.MkdirAll(s.albumDir(a.ID), 0o755)
+		if a.dirErr == nil && s.cfg.StageDir != "" {
+			a.dirErr = os.MkdirAll(filepath.Join(s.cfg.StageDir, a.ID), 0o755)
+		}
+	})
 	return a.dirErr
 }
 
@@ -410,7 +451,7 @@ func (s *Store) process(j job) {
 	if s.cfg.ProcessDelay > 0 {
 		time.Sleep(s.cfg.ProcessDelay)
 	}
-	tmp, fin := s.tmpPath(j.albumID, j.photoID), s.finalPath(j.albumID, j.photoID)
+	tmp, fin := s.tmpPathAt(j.staged, j.albumID, j.photoID), s.finalPathAt(j.staged, j.albumID, j.photoID)
 	err := os.Rename(tmp, fin)
 	if err != nil && fileExists(fin) {
 		err = nil // already renamed before a crash
@@ -431,6 +472,9 @@ func (s *Store) process(j job) {
 	}
 	sh.mu.Unlock()
 	s.persistPhoto(j.photoID)
+	if err == nil && j.staged {
+		s.enqueueMove(j)
+	}
 	if d := time.Since(j.queued); d > 500*time.Millisecond {
 		log.Printf("slow processing: %s queued->done %v (err=%v)", j.photoID, d.Round(time.Millisecond), err)
 	}
@@ -552,9 +596,9 @@ ON CONFLICT(album_id) DO UPDATE SET title=excluded.title, description=excluded.d
 			}
 			continue
 		}
-		url, path := "", s.tmpPath(cp.AlbumID, cp.ID)
+		url, path := "", s.tmpPathAt(cp.Staged, cp.AlbumID, cp.ID)
 		if cp.Status == StatusCompleted {
-			url, path = s.photoURL(cp.AlbumID, cp.ID), s.finalPath(cp.AlbumID, cp.ID)
+			url, path = s.photoURL(cp.AlbumID, cp.ID), s.finalPathAt(cp.Staged, cp.AlbumID, cp.ID)
 		}
 		if _, err := upP.Exec(cp.ID, cp.AlbumID, cp.Seq, cp.Status, url, path, cp.CreatedAt); err != nil {
 			return err

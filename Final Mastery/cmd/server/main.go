@@ -39,6 +39,9 @@ func main() {
 		PersistBatch:    envInt("PERSIST_BATCH", 500),
 		PersistInterval: time.Duration(envInt("PERSIST_INTERVAL_MS", 10)) * time.Millisecond,
 		HealthDrain:     env("HEALTH_DRAIN", "true") == "true",
+		StageDir:        os.Getenv("STAGE_DIR"),
+		MigrateWorkers:  envInt("MIGRATE_WORKERS", 0),
+		AccessLog:       os.Getenv("ACCESS_LOG"),
 	}
 	st, err := app.New(cfg)
 	if err != nil {
@@ -63,7 +66,7 @@ func main() {
 		defer cancel()
 		srv.Shutdown(ctx)
 	}()
-	log.Printf("listening on %s (workers=%d drain=%v)", srv.Addr, cfg.Workers, cfg.HealthDrain)
+	log.Printf("listening on %s (workers=%d drain=%v stage=%q)", srv.Addr, cfg.Workers, cfg.HealthDrain, cfg.StageDir)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}

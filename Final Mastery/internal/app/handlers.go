@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -22,6 +23,7 @@ var (
 	jsonInternal    = []byte(`{"error":"internal error"}`)
 	bufPool         = sync.Pool{New: func() any { b := make([]byte, 256<<10); return &b }}
 	errMissingPhoto = errors.New(`missing "photo" part`)
+	writeErrLogs    atomic.Int64
 )
 
 func writeJSON(w http.ResponseWriter, code int, b []byte) {
@@ -29,7 +31,9 @@ func writeJSON(w http.ResponseWriter, code int, b []byte) {
 	h.Set("Content-Type", "application/json")
 	h.Set("Content-Length", strconv.Itoa(len(b)))
 	w.WriteHeader(code)
-	w.Write(b)
+	if _, err := w.Write(b); err != nil && writeErrLogs.Add(1) <= 20 {
+		log.Printf("response write failed after headers (%d bytes): %v", len(b), err)
+	}
 }
 
 func writeErr(w http.ResponseWriter, code int, msg string) {
@@ -40,6 +44,11 @@ func writeErr(w http.ResponseWriter, code int, msg string) {
 // ServeHTTP routes requests. Every response, including errors, is JSON.
 func (s *Store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
+	if s.access != nil {
+		sw := &statusWriter{ResponseWriter: w}
+		w = sw
+		defer func() { s.access.record(r, start, sw.code) }()
+	}
 	defer func() {
 		if d := time.Since(start); d > time.Second {
 			log.Printf("slow request: %s %s %v len=%d", r.Method, r.URL.Path, d.Round(time.Millisecond), r.ContentLength)
@@ -184,8 +193,13 @@ func (s *Store) upload(w http.ResponseWriter, r *http.Request, albumID string) {
 		return
 	}
 	photoID := newUUID()
-	tmp := s.tmpPath(albumID, photoID)
-	if err := s.receive(mr, tmp); err != nil {
+	staged := s.reserveStage(r.ContentLength)
+	tmp := s.tmpPathAt(staged, albumID, photoID)
+	err = s.receive(mr, tmp)
+	if staged {
+		s.releaseStage(r.ContentLength) // the bytes now show up in statfs instead
+	}
+	if err != nil {
 		os.Remove(tmp)
 		if errors.Is(err, errMissingPhoto) {
 			writeErr(w, 400, "missing photo field")
@@ -195,7 +209,7 @@ func (s *Store) upload(w http.ResponseWriter, r *http.Request, albumID string) {
 		return
 	}
 	recv := time.Since(start)
-	seq := s.AddPhoto(a, photoID)
+	seq := s.AddPhoto(a, photoID, staged)
 	if d := time.Since(start); d > time.Second {
 		log.Printf("slow upload: receive %v total %v", recv.Round(time.Millisecond), d.Round(time.Millisecond))
 	}
@@ -265,11 +279,16 @@ func (s *Store) serveFile(w http.ResponseWriter, r *http.Request, parts []string
 		writeJSON(w, 404, jsonNotFound)
 		return
 	}
-	if p, ok := s.GetPhoto(parts[0], parts[1]); !ok || p.Status != StatusCompleted {
+	p, ok := s.GetPhoto(parts[0], parts[1])
+	if !ok || p.Status != StatusCompleted {
 		writeJSON(w, 404, jsonNotFound)
 		return
 	}
-	f, err := os.Open(s.finalPath(parts[0], parts[1]))
+	f, err := os.Open(s.finalPathAt(p.Staged, p.AlbumID, p.ID))
+	if err != nil && s.cfg.StageDir != "" {
+		// The mover may have just switched the file between tmpfs and disk.
+		f, err = os.Open(s.finalPathAt(!p.Staged, p.AlbumID, p.ID))
+	}
 	if err != nil {
 		writeJSON(w, 404, jsonNotFound)
 		return

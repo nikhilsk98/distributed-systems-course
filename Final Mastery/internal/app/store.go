@@ -47,6 +47,7 @@ type Config struct {
 	MigrateWorkers int           // movers from StageDir to disk (default 2; <0 disables)
 	MigrateDelay   time.Duration // test hook: sleep before moving a photo to disk
 	AccessLog      string        // optional path for a per-request access log
+	ConnClose      bool          // send "Connection: close" so the server closes every connection first
 }
 
 // Album is an album record plus its per-album sequence counter.
@@ -82,7 +83,6 @@ type job struct {
 	staged           bool // the upload was written to StageDir
 }
 
-
 // Store holds all state.
 type Store struct {
 	cfg Config
@@ -113,7 +113,7 @@ type Store struct {
 	stageInUse int64 // bytes reserved by uploads currently streaming to StageDir
 	moves      chan job
 	access     *accessLog
-	pwg  sync.WaitGroup
+	pwg        sync.WaitGroup
 }
 
 // New opens (or creates) the store under cfg.DataDir, loads state from SQLite,
@@ -149,9 +149,9 @@ CREATE INDEX IF NOT EXISTS idx_photos_album ON photos(album_id);`); err != nil {
 		return nil, err
 	}
 	s := &Store{
-		cfg:       cfg,
-		albums:    make(map[string]*Album),
-		jobs:      make(chan job, cfg.QueueSize),
+		cfg:         cfg,
+		albums:      make(map[string]*Album),
+		jobs:        make(chan job, cfg.QueueSize),
 		dirtyAlbums: make(map[string]struct{}),
 		dirtyPhotos: make(map[string]struct{}),
 		notify:      make(chan struct{}, 1),

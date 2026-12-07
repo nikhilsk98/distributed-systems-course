@@ -44,6 +44,9 @@ func writeErr(w http.ResponseWriter, code int, msg string) {
 // ServeHTTP routes requests. Every response, including errors, is JSON.
 func (s *Store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
+	if s.cfg.ConnClose {
+		w.Header().Set("Connection", "close")
+	}
 	if s.access != nil {
 		sw := &statusWriter{ResponseWriter: w}
 		w = sw

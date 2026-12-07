@@ -177,6 +177,19 @@ func (s *Store) recoverStaged() {
 
 // ---- access log ----
 
+// AccessLogPath resolves the ACCESS_LOG setting: "1" or "true" enables the log
+// at dataDir/access.log, an absolute path enables it there, and anything else
+// ("", "0", "false", ...) disables it.
+func AccessLogPath(v, dataDir string) string {
+	switch {
+	case v == "1" || strings.EqualFold(v, "true"):
+		return filepath.Join(dataDir, "access.log")
+	case filepath.IsAbs(v):
+		return v
+	}
+	return ""
+}
+
 type accessLog struct {
 	ch   chan string
 	done chan struct{}

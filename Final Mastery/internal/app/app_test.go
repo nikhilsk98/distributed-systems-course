@@ -164,7 +164,10 @@ func TestHealthAndRouting(t *testing.T) {
 	if code != 200 || string(b) != `{"status":"ok"}` {
 		t.Fatalf("health %d %s", code, b)
 	}
-	for _, c := range []struct{ m, p string; code int }{
+	for _, c := range []struct {
+		m, p string
+		code int
+	}{
 		{"GET", "/nope", 404}, {"POST", "/health", 405}, {"DELETE", "/albums", 405},
 		{"POST", "/albums/x", 405}, {"GET", "/albums/x/photos", 405}, {"PUT", "/albums/x/photos/y", 405},
 		{"GET", "/albums/x/bogus", 404}, {"GET", "/albums//photos", 404},
@@ -598,5 +601,34 @@ func TestAccessLog(t *testing.T) {
 	b, _ := os.ReadFile(path)
 	if !strings.Contains(string(b), "PUT /albums/{id} 201") || !strings.Contains(string(b), "GET /albums/{id} 404") {
 		t.Fatalf("access log: %q", b)
+	}
+}
+
+func TestConnClose(t *testing.T) {
+	e := newEnv(t, "", Config{Workers: 1, ConnClose: true})
+	resp, err := http.Get(e.srv.URL + "/health")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if !resp.Close { // the client moves "Connection: close" into resp.Close
+		t.Fatal("want Connection: close")
+	}
+	e2 := newEnv(t, "", Config{Workers: 1})
+	resp, err = http.Get(e2.srv.URL + "/health")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.Close {
+		t.Fatal("keep-alive expected when ConnClose is off")
+	}
+}
+
+func TestAccessLogPath(t *testing.T) {
+	for v, want := range map[string]string{"": "", "0": "", "false": "", "off": "", "1": "/d/access.log", "true": "/d/access.log", "TRUE": "/d/access.log", "/x/a.log": "/x/a.log"} {
+		if got := AccessLogPath(v, "/d"); got != want {
+			t.Errorf("AccessLogPath(%q) = %q, want %q", v, got, want)
+		}
 	}
 }

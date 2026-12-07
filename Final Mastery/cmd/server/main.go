@@ -41,7 +41,8 @@ func main() {
 		HealthDrain:     env("HEALTH_DRAIN", "true") == "true",
 		StageDir:        os.Getenv("STAGE_DIR"),
 		MigrateWorkers:  envInt("MIGRATE_WORKERS", 0),
-		AccessLog:       os.Getenv("ACCESS_LOG"),
+		AccessLog:       app.AccessLogPath(os.Getenv("ACCESS_LOG"), env("DATA_DIR", "data")),
+		ConnClose:       env("CONN_CLOSE", "false") == "1" || env("CONN_CLOSE", "false") == "true",
 	}
 	st, err := app.New(cfg)
 	if err != nil {

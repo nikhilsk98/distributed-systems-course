@@ -5,7 +5,8 @@
 # Override instance type for a new instance with INSTANCE_TYPE=...
 # RESET_DATA=1 wipes the data dir before restart (clean state between benchmark runs).
 # STAGE_PCT=50 stages uploads on a tmpfs sized to that % of RAM (movers copy them to disk later).
-# ACCESS_LOG=1 writes a per-request log to /var/lib/album-store/access.log.
+# ACCESS_LOG=1 (or true) writes a per-request log to /var/lib/album-store/access.log; 0 or unset disables it.
+# CONN_CLOSE=1 sends "Connection: close" on every response so the server closes connections first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export AWS_REGION=us-west-2 AWS_DEFAULT_REGION=us-west-2
@@ -119,7 +120,8 @@ PERSIST_BATCH=${PERSIST_BATCH:-500}
 PERSIST_INTERVAL_MS=${PERSIST_INTERVAL_MS:-10}
 ${WORKERS:+WORKERS=$WORKERS}
 \$( [[ \$STAGE_PCT -gt 0 ]] && echo STAGE_DIR=/mnt/album-stage )
-${ACCESS_LOG:+ACCESS_LOG=/var/lib/album-store/access.log}
+ACCESS_LOG=${ACCESS_LOG:-0}
+CONN_CLOSE=${CONN_CLOSE:-0}
 ENV
 cat > /etc/systemd/system/album-store.service <<UNIT
 [Unit]

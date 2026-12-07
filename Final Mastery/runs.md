@@ -23,5 +23,18 @@ p95 columns: S11 creates / S12 photos / S13 mixed / S14 mixed-full (meta, upload
 | 6 | Stage uploads on tmpfs (50% RAM) with background move to EBS; access log on for diagnosis (kept) | 110 | **68** | **178** | 41 | 3309 | 39 | 126 / 52561 | 3848 / 3914 |
 | 7 | Access log off (reverted; server logs showed no errors, so the S14 meta errors were client-side) | 110 | 62 | 172 | 44 | 3289 | 38 | 494 / 49799 | 3613 / 3765 |
 | 8 | Repeat of the run 6 configuration (variance check) | — | — | — | — | — | — | — | — |
+| 9 | Manual submission (`20261206T233132Z_98547051…`), run 6 configuration | 110 | **72** | **182** | 34 | 4252 | 31 | 64 / 7264 | 3735 / 4709 |
+| 10 | Manual submission at 23:33:33 UTC, about 2 min after run 9; finished in about a minute (likely skipped by the arena) | — | — | — | — | — | — | — | — |
+| 11 | Access log off + GOGC=200 (reverted: S14 meta errors 2.4%, same failure as run 7). NIC allowance counters all 0 afterwards, so no instance change | 110 | 63 | 173 | 44 | 3098 | 38 | 388 / 48067 | 3808 / 3869 |
+| 12 | Repeat of run 9 configuration (access log on, GOGC=100) with a 1 s TCP counter recorder | 110 | 61 | 171 | 47 | 3176 | 37 | 440 / 48579 | 3974 / 4022 |
+| 13 | Repeat of run 9 configuration (S14 bad mode again) | 110 | 66 | 176 | 44 | 2673 | 37 | 210 / 50242 | 3763 / 3911 |
+| 14 | Repeat of run 9 configuration (S14 good mode; S12 7 pts: uploads done by 37.9 s, arena's first status poll at 39.0 s) | 110 | 71 | 181 | 18 | 4278 | 29 | 55 / 7182 | 4811 / 4938 |
+| 15 | Repeat of run 9 configuration (S14 bad mode; last of the 5 submissions) | 110 | 68 | 178 | 45 | 3055 | 37 | 160 / 49328 | 3598 / 3648 |
+
+Across runs 9 and 11–15 the server configuration barely mattered. When S14 is in its good mode (runs 9, 14), S12 gets 7 points (p95 ≈ 4.3 s). When S14 collapses, S12 gets 9–11. So both scenarios follow the arena's mode, and the ceiling observed for this server is load 72 / total 182 (run 9). The final deployed configuration is the run 9 one: `STAGE_PCT=50 ACCESS_LOG=1`, GOGC=100.
 
 Run 8 (`20261206T230150Z_69a74cce…`) never finished on the ChaosArena side. Arena traffic to the service stopped at 23:02:36 UTC, about 45 s in. The run then stayed `running` with no scenario results for over 35 minutes. The server logged no errors and had no open connections. The run 6 configuration (tmpfs staging, access log on) is what is deployed.
+
+### S14 bimodality (runs 11–12)
+
+S14 lands in one of two modes. In the good mode (runs 1, 9), the metadata phase finishes in about 6 s, the arena polls the uploads right after, and the upload p95 is about 7–9 s. In the bad mode (runs 2–7, 11, 12), arena throughput collapses from about 6,000 to about 400 requests/s after about 6 s and stays there for about 45 s. The upload poll then waits for that, so the upload p95 is about 48–53 s, with 2–7% metadata errors. Run 12's 1 s TCP counters show the server is not the cause. During the collapse it had no listen overflows, no resets and load average 0, and the access log shows sub-millisecond handling. Just before the collapse, the arena (one NAT source IP) opened about 1,000 connections/s, and about 8% failed in the handshake (`TcpAttemptFails`: SYN-RECV closed by the peer). Connection reuse per connection matched good run 9 (2,372 vs 1,839 connections in the burst). Access log and GOGC settings showed up in both modes, so the mode is decided on the arena side. NIC allowance counters stayed at 0 throughout, so a network-optimised instance was not tried.

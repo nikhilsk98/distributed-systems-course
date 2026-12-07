@@ -3,8 +3,12 @@
 A photo-album service implementing the ChaosArena `v1-album-store` contract
 ([album-store.openapi.yaml](album-store.openapi.yaml)). It is a single Go binary
 (standard library plus `modernc.org/sqlite`) running on one EC2 instance in
-us-west-2. Every ChaosArena run scored 110/110 on correctness. The best total is
-178 (load 68, run 6); see [runs.md](runs.md).
+us-west-2. Every ChaosArena run scored 110/110 on correctness; see [runs.md](runs.md).
+
+## Final result
+
+**185/190** (110 correctness, 75 load), from run 16 (`20261207T093806Z_06035519…`) on 2026-12-07, configuration `CONN_CLOSE=1 ACCESS_LOG=1 STAGE_PCT=50`, GOGC=100, 8 workers.
+Proof: the full arena report [reports/run16-score185.json](reports/run16-score185.json), the leaderboard entry [reports/leaderboard-entry.json](reports/leaderboard-entry.json), and the run history in [runs.md](runs.md).
 
 ## Architecture
 
@@ -120,7 +124,7 @@ go test -race -count=2 ./...
 go run ./cmd/loadtest -base http://localhost:8080 -c 32 -d 10s -s all   # put|upload|mixed|big|all
 
 # deploy / redeploy (idempotent, reuses the instance tagged Name=album-store)
-STAGE_PCT=50 ACCESS_LOG=1 scripts/deploy.sh   # best configuration (run 6)
+CONN_CLOSE=1 ACCESS_LOG=1 STAGE_PCT=50 scripts/deploy.sh   # best configuration (run 16)
 RESET_DATA=1 STAGE_PCT=50 ACCESS_LOG=1 scripts/deploy.sh   # same, with a clean data dir
 scripts/monitor.sh                            # vmstat + SYN/RST/FIN capture on the instance for ~4 min
 scripts/submit.sh && scripts/poll.sh <run_id> && scripts/summary.sh bin/run-<run_id>.json
@@ -145,13 +149,13 @@ service control policy, but `modify-volume` is allowed, so `deploy.sh` raises th
 ## Report questions
 
 ### 1. Roughly how many submissions did it take before you passed all critical scenarios, and what was the most common failure?
-TODO (Nikhil)
+(draft — Nikhil to review) One. The first ChaosArena submission (run 1) passed every correctness scenario with 110/110, because the contract, seq stress, delete-race and restart tests had been run locally under `-race` beforehand, and all 15 later runs also scored 110. The most common failure was in the load scenarios: S14's arena-side bad mode, with 0.2–7% metadata errors and an upload p95 of about 50s. It happened in 10 of the 14 completed runs before `CONN_CLOSE` fixed it.
 
 ### 2. Where are your photo files stored, and why did you pick that over other options?
 Uploads are streamed onto a tmpfs mount (`/mnt/album-stage`, 50% of RAM) whenever it has room, and onto the instance's gp3 EBS volume (`/var/lib/album-store/photos/<album>/<photo_id>`) otherwise. Two background movers copy staged photos to EBS after they are marked completed, and `GET /files/...` serves from whichever copy exists. I kept local storage over S3 because a delete takes effect immediately, there is no extra network hop, and presigned URLs don't expire. The access logs also showed the arena never downloads `/files/` URLs during the load scenarios (runs 9 and 12), so S3 or RAM-served downloads could not have gained points. The tmpfs stage was added in run 6 because the EBS volume's throughput limited 200MB uploads. It took S15 to full points (accept p95 5.7s → 3.8s; runs.md, runs 5→6).
 
 ### 3. Describe your deployment setup — how many instances, what cloud services, and how they connect to each other.
-There is one EC2 `c7g.large` (2 vCPU, 4 GB, arm64, Amazon Linux 2023) in us-west-2, the same region as ChaosArena, with a 20 GB gp3 root volume raised to 250 MB/s. A security group opens port 80 to everyone and port 22 to my IP. The Go binary runs under systemd on port 80, with SQLite in a local file and photos on tmpfs/EBS, so there are no other services (no ALB, RDS, S3 or SQS). `scripts/deploy.sh` cross-compiles the binary, copies it over with `scp`, writes `/etc/album-store.env` and installs the unit. The final configuration is `STAGE_PCT=50 ACCESS_LOG=1`, with GOGC=100 and 8 workers. A network-optimised instance was not needed because the NIC allowance counters stayed at 0 (run 11).
+There is one EC2 `c7g.large` (2 vCPU, 4 GB, arm64, Amazon Linux 2023) in us-west-2, the same region as ChaosArena, with a 20 GB gp3 root volume raised to 250 MB/s. A security group opens port 80 to everyone and port 22 to my IP. The Go binary runs under systemd on port 80, with SQLite in a local file and photos on tmpfs/EBS, so there are no other services (no ALB, RDS, S3 or SQS). `scripts/deploy.sh` cross-compiles the binary, copies it over with `scp`, writes `/etc/album-store.env` and installs the unit. The final configuration is `CONN_CLOSE=1 ACCESS_LOG=1 STAGE_PCT=50`, with GOGC=100 and 8 workers. A network-optimised instance was not needed because the NIC allowance counters stayed at 0 (run 11).
 
 ### 4. Did you use a reverse proxy or load balancer? If so, what role does it play in your architecture?
 No. Go's `net/http` server listens on port 80 directly (`CAP_NET_BIND_SERVICE` in systemd). A proxy would add a hop to every request and, by default (e.g. nginx), buffer 200MB uploads to its own disk before forwarding, which is exactly the cost the streaming upload path avoids. With a single instance there is nothing to balance across.
@@ -178,10 +182,10 @@ S14 was the hardest. It came out in two modes regardless of server tuning. In th
 Sending `Connection: close` on every response (`CONN_CLOSE=1`, run 16), so the server closes first and TIME_WAIT lands on the instance (up to 16k sockets) instead of the arena. Handshake failures went from ~1,500 per run to 0, S14 metadata errors to 0, and S12 from 7–11 to 15 points (p95 4.3s → 1.3s). The score rose from 182 to 185 (load 75). Before that, raising gp3 throughput to 250 MB/s (run 5) and staging uploads on tmpfs (run 6) took S15 from 10 to 20 points.
 
 ### 12. How did you handle concurrent writes — for example, many album creates or photo uploads happening at the same time?
-Album writes take a short exclusive lock on the album map; the list cache is invalidated only when an album actually changes. Photo records are split across 64 locked shards, and seq assignment locks only the one album involved. No handler writes to the database. They mark records dirty, and a single SQLite writer (`MaxOpenConns=1`, WAL) commits deduplicated batches every 10ms, so there is no `SQLITE_BUSY` contention. S11 (concurrent creates) stayed at p95 33–48ms with an error rate of at most 0.006% across all eight runs.
+Album writes take a short exclusive lock on the album map; the list cache is invalidated only when an album actually changes. Photo records are split across 64 locked shards, and seq assignment locks only the one album involved. No handler writes to the database. They mark records dirty, and a single SQLite writer (`MaxOpenConns=1`, WAL) commits deduplicated batches every 10ms, so there is no `SQLITE_BUSY` contention. S11 (concurrent creates) stayed at p95 33–48ms with an error rate of at most 0.008% across all completed runs (p95 9ms in run 16).
 
 ### 13. Describe a specific bug you ran into and how you diagnosed it using the ChaosArena event logs or your own logs.
-TODO (Nikhil)
+(draft — Nikhil to review) S14 failed in one of two modes. The ChaosArena reports showed metadata errors of 0.2–7% and an upload p95 near 50s in most runs, but about 7s and 0 errors in others, with the same server configuration. Our access log showed arena traffic collapsing from about 6,000 to about 400 req/s for about 45s while every request still took under a millisecond. A per-second recording of `nstat` and `ss` during run 12 showed no listen overflows, resets or load, but about 1,500 `TcpAttemptFails`: about 8% of the arena's ~1,000 new connections/s from its single NAT IP failed in the handshake, consistent with its ephemeral ports being exhausted by TIME_WAIT because it was the side closing connections. Setting `CONN_CLOSE=1` (`Connection: close` on every response) moved TIME_WAIT onto our server (up to 16k sockets). `TcpAttemptFails` dropped from ~1,500 to 0, S14 metadata errors to 0, and the score rose from 182 to 185 (run 16).
 
 ### 14. How did you test your service locally before submitting to ChaosArena?
 `go test -race -count=2 ./...` runs `httptest` contract tests for every endpoint and error case. It also covers seq stress (600 concurrent uploads), delete races (right after POST, during processing, while staged or moving, twice, via the wrong album), restart recovery, tmpfs fallback and a 5000-album list. `cmd/loadtest` runs concurrent PUT, upload-until-completed, mixed and 8MB-upload phases and prints p50/p95/p99, error rate and error reasons per route. After every deploy, `scripts/smoke.sh` checked the live URL end to end (health, album, upload→completed, fetch URL, delete, URL 404).

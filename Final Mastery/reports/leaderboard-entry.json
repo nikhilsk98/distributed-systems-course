@@ -1,0 +1,11 @@
+{
+  "source": "http://chaosarena-alb-1300766788.us-west-2.elb.amazonaws.com/leaderboard",
+  "fetched_at": "2026-12-07T09:46:32Z",
+  "entry": {
+    "rank": 49,
+    "nickname": "Nikhil",
+    "score": 185,
+    "correctness_score": 110,
+    "load_score": 75
+  }
+}

@@ -30,7 +30,7 @@ p95 columns: S11 creates / S12 photos / S13 mixed / S14 mixed-full (meta, upload
 | 13 | Repeat of run 9 configuration (S14 bad mode again) | 110 | 66 | 176 | 44 | 2673 | 37 | 210 / 50242 | 3763 / 3911 |
 | 14 | Repeat of run 9 configuration (S14 good mode; S12 7 pts: uploads done by 37.9 s, arena's first status poll at 39.0 s) | 110 | 71 | 181 | 18 | 4278 | 29 | 55 / 7182 | 4811 / 4938 |
 | 15 | Repeat of run 9 configuration (S14 bad mode; last of the 5 submissions) | 110 | 68 | 178 | 45 | 3055 | 37 | 160 / 49328 | 3598 / 3648 |
-| 16 | `CONN_CLOSE=1`: `Connection: close` on every response so the server closes first (kept) | 110 | **75** | **185** | 9 | 1312 | 39 | 125 / 34462 | 4021 / 4286 |
+| 16 | (`20261207T093806Z_06035519-58d5-4f08-9b30-203391c09ac3`) `CONN_CLOSE=1`: `Connection: close` on every response so the server closes first (kept) | 110 | **75** | **185** | 9 | 1312 | 39 | 125 / 34462 | 4021 / 4286 |
 
 Across runs 9 and 11–15 the server configuration barely mattered. When S14 is in its good mode (runs 9, 14), S12 gets 7 points (p95 ≈ 4.3 s). When S14 collapses, S12 gets 9–11. So both scenarios follow the arena's mode, and the ceiling observed for this server is load 72 / total 182 (run 9). The final deployed configuration is the run 9 one: `STAGE_PCT=50 ACCESS_LOG=1`, GOGC=100.
 
